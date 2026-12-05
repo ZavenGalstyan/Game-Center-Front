@@ -256,9 +256,8 @@ export default function GameRatingPanel({ gameId, initialStats, onStatsChange, o
   return (
     <section className="game-rating" id="ratings" aria-labelledby={`ratings-title-${gameId}`}>
       <div className="game-rating__head">
-        <p className="game-rating__eyebrow">{t("Player Ratings")}</p>
         <h2 className="game-rating__title" id={`ratings-title-${gameId}`}>
-          {t("How players rate it")}
+          {t("Player ratings")}
         </h2>
       </div>
 
@@ -268,20 +267,21 @@ export default function GameRatingPanel({ gameId, initialStats, onStatsChange, o
             <>
               <p className="game-rating__average">
                 <span className="game-rating__average-value">{formatAverage(averageRating)}</span>
-                <span className="game-rating__average-max">/ 5</span>
               </p>
-              <RatingStars
-                value={averageRating}
-                size="lg"
-                label={t("Average rating {value} out of 5", { value: formatAverage(averageRating) })}
-              />
-              <p className="game-rating__count">
-                {t("Based on {count} ratings", { count: ratingsCount })}
-              </p>
+              <div className="game-rating__score-meta">
+                <RatingStars
+                  value={averageRating}
+                  size="md"
+                  label={t("Average rating {value} out of 5", { value: formatAverage(averageRating) })}
+                />
+                <p className="game-rating__count">
+                  {t("Based on {count} ratings", { count: ratingsCount })}
+                </p>
+              </div>
             </>
           ) : (
             <div className="game-rating__empty">
-              <RatingStars value={0} size="lg" />
+              <RatingStars value={0} size="md" />
               <p className="game-rating__empty-title">{t("Not rated yet")}</p>
               <p className="game-rating__empty-text">{t("Be the first player to rate this game.")}</p>
             </div>

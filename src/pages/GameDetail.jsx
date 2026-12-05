@@ -587,15 +587,20 @@ export default function GameDetail() {
         <p className="game-page__about-text">{GAME_ABOUT_OVERRIDES[game.name] || gameDescription(game, lang)}</p>
       </section>
 
-      <GameRatingPanel
-        key={game.id || game._id}
-        gameId={game.id || game._id}
-        initialStats={{ averageRating: game.averageRating, ratingsCount: game.ratingsCount }}
-        onStatsChange={onRatingStatsChange}
-        onRequestLogin={requestLogin}
-      />
+      {/* Ratings + comments: two columns on wide containers, stacked (ratings first) otherwise */}
+      <div className="game-social">
+        <div className="game-social__inner">
+          <GameRatingPanel
+            key={game.id || game._id}
+            gameId={game.id || game._id}
+            initialStats={{ averageRating: game.averageRating, ratingsCount: game.ratingsCount }}
+            onStatsChange={onRatingStatsChange}
+            onRequestLogin={requestLogin}
+          />
 
-      <GameComments key={`comments-${game.id || game._id}`} gameId={game.id || game._id} onRequestAuth={openAuth} />
+          <GameComments key={`comments-${game.id || game._id}`} gameId={game.id || game._id} onRequestAuth={openAuth} />
+        </div>
+      </div>
     </article>
   );
 }
