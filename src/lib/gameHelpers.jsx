@@ -143,6 +143,7 @@ const prisonEscapeBg = cardImage("PrisonEscape");
 const marioAdventureBg = cardImage("MarioAdventure");
 const urbanSkateBg = cardImage("UrbanSkate");
 const texasHoldemPokerBg = cardImage("TexasHoldemPoker");
+const spaceStationBg = cardImage("SpaceStation");
 
 /**
  * Category to icon mapping.
@@ -2390,6 +2391,18 @@ const GAME_CARD_BACKGROUNDS = {
       rgba(5, 25, 15, 0.5) 40%,
       rgba(5, 25, 15, 0.76) 52%,
       rgba(5, 25, 15, 0.9) 100%)`,
+  },
+  // Space Station Escape — sci-fi escape room aboard a damaged orbital station.
+  // Deep blue, cyan, and metallic silver with red emergency accents.
+  "space station escape": {
+    image: spaceStationBg,
+    position: "50% center",
+    shade: `linear-gradient(90deg,
+      rgba(4, 14, 24, 0) 0%,
+      rgba(4, 14, 24, 0) 28%,
+      rgba(4, 14, 24, 0.5) 40%,
+      rgba(4, 14, 24, 0.76) 52%,
+      rgba(4, 14, 24, 0.9) 100%)`,
   },
 };
 

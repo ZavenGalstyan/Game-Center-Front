@@ -84,7 +84,7 @@ const GAME_TAGLINES = {
   "Darts Championship 3D": "Test your precision, master challenging checkouts, and compete against skilled AI opponents in exciting 301 and 501 darts matches.",
   "Archery Master 3D": "Master your aim, hit challenging targets, and conquer 50 exciting archery levels across five unique worlds.",
   "Haunted Mansion Escape": "EXPLORE • SOLVE • ESCAPE",
-  "Space Station Escape": "REPAIR • UNLOCK • SURVIVE",
+  "Space Station Escape": "Repair a damaged space station, solve puzzles, and escape before time runs out.",
   "Outpost 47: Frozen Secrets": "Explore a frozen research station and uncover its darkest secrets.",
   "Motel 6: Last Guest": "Work the night shift at a mysterious motel where every guest hides a secret.",
   "Ultimate MMA Championship 3D": "Step into the octagon, master your fighting skills, and become the ultimate MMA champion.",
@@ -384,6 +384,7 @@ const GAME_DECORATIONS = {
   "Prison Escape": "prison-escape",
   "Urban Skate Rush": "urban-skate-rush",
   "Texas Hold'em Poker": "texas-holdem-poker",
+  "Space Station Escape": "space-station-escape",
 };
 
 // Short descriptions displayed below the tagline (only for games that need it)
