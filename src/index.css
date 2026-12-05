@@ -13053,10 +13053,146 @@ h3 {
   flex-direction: column;
 }
 
-.games-page__section-more {
-  text-align: center;
-  margin-top: var(--space-4);
+/* --------------------------------------------------------------------------
+   Card text polish (visual only)
+   -------------------------------------------------------------------------- */
+
+/* Soft feathered scrim behind the text: fades in from the art, no panel edge */
+.game-card--banner .game-card__content::before {
+  content: "";
+  position: absolute;
+  inset: -20px -18px -20px -110px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(2, 14, 10, 0) 0%,
+    rgba(2, 14, 10, 0.28) 22%,
+    rgba(2, 14, 10, 0.52) 48%,
+    rgba(2, 14, 10, 0.62) 100%
+  );
 }
+
+.game-card__title {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  margin-bottom: 9px;
+  color: #f4fbf7;
+}
+
+.game-card--banner .game-card__title {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 2px 12px rgba(0, 0, 0, 0.45);
+}
+
+.game-card__tags {
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.game-card__tags .ui-badge {
+  height: 20px;
+  padding: 0 9px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1;
+  border-radius: 999px;
+  color: #8ff3c6;
+  background: rgba(0, 232, 143, 0.1);
+  border: 1px solid rgba(0, 232, 143, 0.26);
+  box-shadow: none;
+}
+
+.game-card__desc {
+  color: rgba(222, 238, 230, 0.8);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.game-card--banner .game-card__desc {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+/* "View all N games" pill on the category heading */
+.ui-section__actions .games-page__view-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 13px 0 14px;
+  font-family: var(--font-family);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: #6ff0b4;
+  background: rgba(0, 232, 143, 0.08);
+  border: 1px solid rgba(0, 232, 143, 0.28);
+  border-radius: 999px;
+  text-decoration: none;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.games-page__view-all-icon {
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+a.games-page__view-all:hover,
+a.games-page__view-all:focus-visible {
+  background: rgba(0, 232, 143, 0.16);
+  border-color: rgba(0, 232, 143, 0.55);
+  color: #a8ffd6;
+  box-shadow: 0 0 14px rgba(0, 232, 143, 0.18);
+}
+
+a.games-page__view-all:hover .games-page__view-all-icon,
+a.games-page__view-all:focus-visible .games-page__view-all-icon {
+  transform: translateX(3px);
+}
+
+a.games-page__view-all:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Keep title + pill on one row on small screens */
+@media (max-width: 767px) {
+  .ui-section:has(.games-page__view-all) > .ui-section__header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .ui-section:has(.games-page__view-all) .ui-section__text {
+    min-width: 0;
+  }
+
+  .ui-section__actions .games-page__view-all {
+    height: 28px;
+    padding: 0 11px;
+    font-size: 12px;
+  }
+
+  .game-card--banner .game-card__content::before {
+    inset: -46px -16px -14px -16px;
+    background: linear-gradient(
+      180deg,
+      rgba(2, 14, 10, 0) 0%,
+      rgba(2, 14, 10, 0.5) 38%,
+      rgba(2, 14, 10, 0.62) 100%
+    );
+  }
+}
+
 
 /* ==========================================================================
    RESPONSIVE - HEADER SEARCH

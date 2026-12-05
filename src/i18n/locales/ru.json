@@ -1,5 +1,6 @@
 {
   "Language": "Язык",
+  "View all {count} games": { "one": "Все {count} игра", "few": "Все {count} игры", "many": "Все {count} игр", "other": "Все {count} игры" },
   "+{count} more games": { "one": "Ещё {count} игра", "few": "Ещё {count} игры", "many": "Ещё {count} игр", "other": "Ещё {count} игры" },
   "{count} games": { "one": "{count} игра", "few": "{count} игры", "many": "{count} игр", "other": "{count} игры" },
   "{count} of {total} games": "{count} из {total}",

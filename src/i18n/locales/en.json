@@ -1,6 +1,7 @@
 {
   "{count} games": { "one": "{count} game", "other": "{count} games" },
   "{count} of {total} games": { "one": "{count} of {total} games", "other": "{count} of {total} games" },
+  "View all {count} games": { "one": "View all {count} game", "other": "View all {count} games" },
   "+{count} more games": { "one": "+{count} more game", "other": "+{count} more games" },
   "{count} stars": { "one": "{count} star", "other": "{count} stars" },
   "{count} comments": { "one": "{count} comment", "other": "{count} comments" },
