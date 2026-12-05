@@ -200,6 +200,7 @@ const GAME_TAGLINES = {
   "Prison Escape 3D": "Plan your escape, solve puzzles, and sneak your way to freedom.",
   "Prison Escape": "Plan your escape, solve puzzles, and sneak your way to freedom.",
   "Urban Skate Rush": "Master street tricks, explore urban skateparks, and build epic combos.",
+  "Texas Hold'em Poker": "Take your seat at the ultimate Texas Hold'em Poker table.",
 };
 
 // Game-specific About section decorations (maps to CSS data-decoration attribute)
@@ -382,6 +383,7 @@ const GAME_DECORATIONS = {
   "Prison Escape 3D": "prison-escape",
   "Prison Escape": "prison-escape",
   "Urban Skate Rush": "urban-skate-rush",
+  "Texas Hold'em Poker": "texas-holdem-poker",
 };
 
 // Short descriptions displayed below the tagline (only for games that need it)

@@ -142,6 +142,7 @@ const outpost47Bg = cardImage("Outpost47");
 const prisonEscapeBg = cardImage("PrisonEscape");
 const marioAdventureBg = cardImage("MarioAdventure");
 const urbanSkateBg = cardImage("UrbanSkate");
+const texasHoldemPokerBg = cardImage("TexasHoldemPoker");
 
 /**
  * Category to icon mapping.
@@ -2377,6 +2378,18 @@ const GAME_CARD_BACKGROUNDS = {
       rgba(5, 15, 12, 0.45) 42%,
       rgba(5, 15, 12, 0.72) 54%,
       rgba(5, 15, 12, 0.88) 100%)`,
+  },
+  // Texas Hold'em Poker — premium poker experience with AI opponents.
+  // Gold, emerald green, burgundy, and black poker table aesthetic.
+  "texas hold'em poker": {
+    image: texasHoldemPokerBg,
+    position: "50% center",
+    shade: `linear-gradient(90deg,
+      rgba(5, 25, 15, 0) 0%,
+      rgba(5, 25, 15, 0) 28%,
+      rgba(5, 25, 15, 0.5) 40%,
+      rgba(5, 25, 15, 0.76) 52%,
+      rgba(5, 25, 15, 0.9) 100%)`,
   },
 };
 
