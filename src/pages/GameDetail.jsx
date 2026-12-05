@@ -83,7 +83,8 @@ const GAME_TAGLINES = {
   "Bowling Master 3D": "Aim your shot, control the spin of your bowling ball, and knock down all ten pins as you chase the perfect 300.",
   "Darts Championship 3D": "Test your precision, master challenging checkouts, and compete against skilled AI opponents in exciting 301 and 501 darts matches.",
   "Archery Master 3D": "Master your aim, hit challenging targets, and conquer 50 exciting archery levels across five unique worlds.",
-  "Haunted Mansion Escape": "EXPLORE • SOLVE • ESCAPE",
+  "Haunted Mansion Escape": "Explore a haunted mansion, uncover hidden secrets, and solve puzzles to escape.",
+  "Alpine Rush": "Race down snowy mountains, master sharp turns, and conquer challenging slopes.",
   "Space Station Escape": "Repair a damaged space station, solve puzzles, and escape before time runs out.",
   "Outpost 47: Frozen Secrets": "Explore a frozen research station and uncover its darkest secrets.",
   "Motel 6: Last Guest": "Work the night shift at a mysterious motel where every guest hides a secret.",
@@ -385,6 +386,8 @@ const GAME_DECORATIONS = {
   "Urban Skate Rush": "urban-skate-rush",
   "Texas Hold'em Poker": "texas-holdem-poker",
   "Space Station Escape": "space-station-escape",
+  "Haunted Mansion Escape": "haunted-mansion-escape",
+  "Alpine Rush": "alpine-rush",
 };
 
 // Short descriptions displayed below the tagline (only for games that need it)

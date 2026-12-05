@@ -144,6 +144,8 @@ const marioAdventureBg = cardImage("MarioAdventure");
 const urbanSkateBg = cardImage("UrbanSkate");
 const texasHoldemPokerBg = cardImage("TexasHoldemPoker");
 const spaceStationBg = cardImage("SpaceStation");
+const hauntedMansionBg = cardImage("HauntedMansion");
+const alpineRushBg = cardImage("AlpineRush");
 
 /**
  * Category to icon mapping.
@@ -2403,6 +2405,30 @@ const GAME_CARD_BACKGROUNDS = {
       rgba(4, 14, 24, 0.5) 40%,
       rgba(4, 14, 24, 0.76) 52%,
       rgba(4, 14, 24, 0.9) 100%)`,
+  },
+  // Haunted Mansion Escape — Victorian haunted mansion escape room.
+  // Dark brown, antique gold, and muted blue.
+  "haunted mansion escape": {
+    image: hauntedMansionBg,
+    position: "50% center",
+    shade: `linear-gradient(90deg,
+      rgba(14, 12, 16, 0) 0%,
+      rgba(14, 12, 16, 0) 28%,
+      rgba(14, 12, 16, 0.5) 40%,
+      rgba(14, 12, 16, 0.76) 52%,
+      rgba(14, 12, 16, 0.9) 100%)`,
+  },
+  // Alpine Rush — 3D downhill skiing racing game.
+  // Icy blue, white, cyan, with subtle orange accents.
+  "alpine rush": {
+    image: alpineRushBg,
+    position: "50% center",
+    shade: `linear-gradient(90deg,
+      rgba(6, 20, 30, 0) 0%,
+      rgba(6, 20, 30, 0) 28%,
+      rgba(6, 20, 30, 0.5) 40%,
+      rgba(6, 20, 30, 0.76) 52%,
+      rgba(6, 20, 30, 0.9) 100%)`,
   },
 };
 
