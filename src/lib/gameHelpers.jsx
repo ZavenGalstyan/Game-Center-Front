@@ -485,7 +485,7 @@ const GAME_CARD_BACKGROUNDS = {
   // of the text on narrow (1366/1440px) cards by trimming the bottle cart.
   "car wash studio": {
     image: carWashBg,
-    position: "80% center",
+    position: "80% top",
     shade: `linear-gradient(90deg,
       rgba(4, 12, 26, 0) 0%,
       rgba(4, 12, 26, 0) 40%,
@@ -797,7 +797,7 @@ const GAME_CARD_BACKGROUNDS = {
   // castle side instead.
   "tower defense mini": {
     image: towerDefenseMiniBg,
-    position: "left 25%",
+    position: "left 8%",
     shade: `linear-gradient(90deg,
       rgba(4, 18, 20, 0) 0%,
       rgba(4, 18, 20, 0) 40%,
@@ -1138,21 +1138,21 @@ const GAME_CARD_BACKGROUNDS = {
   "bowling master 3d": { image: bowlingMaster3dBg, shade: WIDE_ART_SHADE },
   "air hockey": { image: airHockeyBg, shade: WIDE_ART_SHADE },
   "swimming champions": { image: swimmingChampionsBg, shade: WIDE_ART_SHADE },
-  "ping pong clash": { image: pingPongClashBg, shade: WIDE_ART_SHADE },
+  "ping pong clash": { image: pingPongClashBg, shade: WIDE_ART_SHADE, position: "left top" },
   "color switch": { image: colorSwitchBg, shade: WIDE_ART_SHADE, position: "left top" },
   "snake classic": { image: snakeClassicBg, shade: WIDE_ART_SHADE, position: "left top" },
   "checkers classic": { image: checkersClassicBg, shade: WIDE_ART_SHADE },
   "backgammon classic": { image: backgammonClassicBg, shade: WIDE_ART_SHADE },
-  "memory cards": { image: memoryCardsBg, shade: WIDE_ART_SHADE },
+  "memory cards": { image: memoryCardsBg, shade: WIDE_ART_SHADE, position: "left top" },
   "2048 puzzle": { image: puzzle2048Bg, shade: WIDE_ART_SHADE },
-  "doll repair workshop": { image: dollRepairWorkshopBg, shade: WIDE_ART_SHADE },
+  "doll repair workshop": { image: dollRepairWorkshopBg, shade: WIDE_ART_SHADE, position: "left 10%" },
   "maze muncher": { image: mazeMuncherBg, shade: WIDE_ART_SHADE },
   "fruit slice": { image: fruitSliceBg, shade: WIDE_ART_SHADE },
   "flappy wings": { image: flappyWingsBg, shade: WIDE_ART_SHADE },
   "mahjong classic": { image: mahjongClassicBg, shade: WIDE_ART_SHADE },
   "dot connect": { image: dotConnectBg, shade: WIDE_ART_SHADE },
   "gravity sketch": { image: gravitySketchBg, shade: WIDE_ART_SHADE },
-  "neon circuit": { image: neonCircuitBg, shade: WIDE_ART_SHADE },
+  "neon circuit": { image: neonCircuitBg, shade: WIDE_ART_SHADE, position: "left top" },
   "block escape": { image: blockEscapeBg, shade: WIDE_ART_SHADE },
   "crazy cards": { image: crazyCardsBg, shade: WIDE_ART_SHADE },
   // Strike Force: tactical soldier with rifle on the left (~10-45%), harbor with
@@ -1901,7 +1901,7 @@ const GAME_CARD_BACKGROUNDS = {
   // warm tomb-shadow fade for text readability.
   "tomb raiders: pharaoh's revenge": {
     image: tombRaidersBg,
-    position: "35% center",
+    position: "35% top",
     shade: `linear-gradient(90deg,
       rgba(20, 12, 6, 0) 0%,
       rgba(20, 12, 6, 0) 28%,
@@ -1911,7 +1911,7 @@ const GAME_CARD_BACKGROUNDS = {
   },
   "tomb raiders": {
     image: tombRaidersBg,
-    position: "35% center",
+    position: "35% top",
     shade: `linear-gradient(90deg,
       rgba(20, 12, 6, 0) 0%,
       rgba(20, 12, 6, 0) 28%,
@@ -1924,7 +1924,7 @@ const GAME_CARD_BACKGROUNDS = {
   // accents. Position keeps the soldier and title visible; dark toxic fade.
   "biohazard escape: project x": {
     image: biohazardEscapeBg,
-    position: "40% center",
+    position: "40% top",
     shade: `linear-gradient(90deg,
       rgba(8, 16, 8, 0) 0%,
       rgba(8, 16, 8, 0) 30%,
@@ -1934,7 +1934,7 @@ const GAME_CARD_BACKGROUNDS = {
   },
   "biohazard escape": {
     image: biohazardEscapeBg,
-    position: "40% center",
+    position: "40% top",
     shade: `linear-gradient(90deg,
       rgba(8, 16, 8, 0) 0%,
       rgba(8, 16, 8, 0) 30%,
@@ -1947,7 +1947,7 @@ const GAME_CARD_BACKGROUNDS = {
   // Lavender, violet, pink, soft blue palette. Position keeps title visible.
   "perspective: impossible rooms": {
     image: perspectiveBg,
-    position: "50% center",
+    position: "50% top",
     shade: `linear-gradient(90deg,
       rgba(20, 16, 28, 0) 0%,
       rgba(20, 16, 28, 0) 30%,
@@ -1957,7 +1957,7 @@ const GAME_CARD_BACKGROUNDS = {
   },
   "perspective": {
     image: perspectiveBg,
-    position: "50% center",
+    position: "50% top",
     shade: `linear-gradient(90deg,
       rgba(20, 16, 28, 0) 0%,
       rgba(20, 16, 28, 0) 30%,
@@ -1993,7 +1993,7 @@ const GAME_CARD_BACKGROUNDS = {
   // cards; a dark sci-fi navy fade supports the portal lighting.
   "portal shift: dimension escape": {
     image: portalShiftBg,
-    position: "55% center",
+    position: "55% top",
     shade: `linear-gradient(90deg,
       rgba(8, 14, 22, 0) 0%,
       rgba(8, 14, 22, 0) 32%,
@@ -2003,7 +2003,7 @@ const GAME_CARD_BACKGROUNDS = {
   },
   "portal shift": {
     image: portalShiftBg,
-    position: "55% center",
+    position: "55% top",
     shade: `linear-gradient(90deg,
       rgba(8, 14, 22, 0) 0%,
       rgba(8, 14, 22, 0) 32%,
@@ -2015,7 +2015,7 @@ const GAME_CARD_BACKGROUNDS = {
   // and title visible; warm sepia-brown fade for the Wild West atmosphere.
   "outlaw legends: wild frontier": {
     image: outlawLegendsBg,
-    position: "50% center",
+    position: "50% top",
     shade: `linear-gradient(90deg,
       rgba(18, 12, 8, 0) 0%,
       rgba(18, 12, 8, 0) 30%,
@@ -2025,7 +2025,7 @@ const GAME_CARD_BACKGROUNDS = {
   },
   "outlaw legends": {
     image: outlawLegendsBg,
-    position: "50% center",
+    position: "50% top",
     shade: `linear-gradient(90deg,
       rgba(18, 12, 8, 0) 0%,
       rgba(18, 12, 8, 0) 30%,
@@ -2062,7 +2062,7 @@ const GAME_CARD_BACKGROUNDS = {
   // earthy brown, warm amber highlights. Position keeps title and mine visible.
   "deep mine: the forgotten ones": {
     image: deepMineBg,
-    position: "45% center",
+    position: "45% top",
     shade: `linear-gradient(90deg,
       rgba(12, 10, 8, 0) 0%,
       rgba(12, 10, 8, 0) 28%,
@@ -2072,7 +2072,7 @@ const GAME_CARD_BACKGROUNDS = {
   },
   "deep mine": {
     image: deepMineBg,
-    position: "45% center",
+    position: "45% top",
     shade: `linear-gradient(90deg,
       rgba(12, 10, 8, 0) 0%,
       rgba(12, 10, 8, 0) 28%,
@@ -2131,7 +2131,7 @@ const GAME_CARD_BACKGROUNDS = {
   // Position keeps the DEAD DRAW title, survival cards, and bunker entrance visible.
   "dead draw: survival bunker": {
     image: deadDrawBg,
-    position: "50% center",
+    position: "50% top",
     shade: `linear-gradient(90deg,
       rgba(18, 14, 10, 0) 0%,
       rgba(18, 14, 10, 0) 26%,
@@ -2141,7 +2141,7 @@ const GAME_CARD_BACKGROUNDS = {
   },
   "dead draw": {
     image: deadDrawBg,
-    position: "50% center",
+    position: "50% top",
     shade: `linear-gradient(90deg,
       rgba(18, 14, 10, 0) 0%,
       rgba(18, 14, 10, 0) 26%,
@@ -2153,7 +2153,7 @@ const GAME_CARD_BACKGROUNDS = {
   // title, monster character, and magical cards visible on the cover.
   "deck of shadows: monster hunt": {
     image: deckOfShadowsBg,
-    position: "50% center",
+    position: "50% top",
     shade: `linear-gradient(90deg,
       rgba(15, 8, 12, 0) 0%,
       rgba(15, 8, 12, 0) 28%,
@@ -2163,7 +2163,7 @@ const GAME_CARD_BACKGROUNDS = {
   },
   "deck of shadows": {
     image: deckOfShadowsBg,
-    position: "50% center",
+    position: "50% top",
     shade: `linear-gradient(90deg,
       rgba(15, 8, 12, 0) 0%,
       rgba(15, 8, 12, 0) 28%,
@@ -2235,7 +2235,7 @@ const GAME_CARD_BACKGROUNDS = {
   // and mountains in the background. Dark green fade preserves the jeep.
   "hill rider": {
     image: hillRiderBg,
-    position: "15% center",
+    position: "15% top",
     shade: `linear-gradient(90deg,
       rgba(10, 35, 25, 0) 0%,
       rgba(10, 35, 25, 0) 32%,
@@ -2248,7 +2248,7 @@ const GAME_CARD_BACKGROUNDS = {
   // Position keeps the school building and characters visible.
   "school life simulator 3d": {
     image: schoolLife3dBg,
-    position: "40% center",
+    position: "40% top",
     shade: `linear-gradient(90deg,
       rgba(25, 45, 70, 0) 0%,
       rgba(25, 45, 70, 0) 28%,
@@ -2261,7 +2261,7 @@ const GAME_CARD_BACKGROUNDS = {
   // Position keeps animals and zoo entrance visible; green nature fade.
   "zoo simulator 3d": {
     image: zooSimulator3dBg,
-    position: "40% center",
+    position: "40% top",
     shade: `linear-gradient(90deg,
       rgba(15, 40, 25, 0) 0%,
       rgba(15, 40, 25, 0) 28%,
@@ -2374,7 +2374,7 @@ const GAME_CARD_BACKGROUNDS = {
   // Orange, golden yellow, lime green, and red accents on dark background.
   "urban skate rush": {
     image: urbanSkateBg,
-    position: "50% center",
+    position: "50% top",
     shade: `linear-gradient(90deg,
       rgba(5, 15, 12, 0) 0%,
       rgba(5, 15, 12, 0) 30%,
@@ -2386,7 +2386,7 @@ const GAME_CARD_BACKGROUNDS = {
   // Gold, emerald green, burgundy, and black poker table aesthetic.
   "texas hold'em poker": {
     image: texasHoldemPokerBg,
-    position: "50% center",
+    position: "50% 10%",
     shade: `linear-gradient(90deg,
       rgba(5, 25, 15, 0) 0%,
       rgba(5, 25, 15, 0) 28%,
