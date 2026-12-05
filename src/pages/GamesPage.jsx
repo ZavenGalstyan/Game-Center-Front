@@ -143,13 +143,6 @@ export default function GamesPage() {
     return organizeGamesByCategory(filteredGames);
   }, [filteredGames, typeId, searchQuery]);
 
-  // Page heading
-  const heading = activeType
-    ? t(activeType.name)
-    : searchQuery.trim()
-    ? t('Search: "{query}"', { query: searchQuery })
-    : t("All Games");
-
   // Show hero only on main games page (no category filter, no search)
   const showHero = !typeId && !searchQuery.trim();
 
@@ -160,18 +153,6 @@ export default function GamesPage() {
 
       {/* Games Content */}
       <div className="games-page__sections">
-        {/* Page Header */}
-        <div className="games-page__head">
-          <h1 className="page-title">{heading}</h1>
-          {pagination && (
-            <span className="muted">
-              {(searchQuery.trim() || typeId) && filteredGames.length !== pagination.total
-                ? t("{count} of {total} games", { count: filteredGames.length, total: pagination.total })
-                : t("{count} games", { count: filteredGames.length })}
-            </span>
-          )}
-        </div>
-
         {loading && <GameGridSkeleton sectioned={!typeId && !searchQuery.trim()} label={t("Loading games...")} />}
         {error && !loading && <Alert variant="error">{t(error)}</Alert>}
         {refreshError && !error && (
