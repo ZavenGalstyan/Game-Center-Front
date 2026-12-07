@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useMemo } from "react";
-import { useSearchParams, useOutletContext } from "react-router-dom";
+import { Link, useSearchParams, useOutletContext } from "react-router-dom";
 import { useGameTypes } from "../data/gameTypes.jsx";
 import {
   cacheEpoch,
@@ -21,10 +21,29 @@ import { Button, EmptyState, CategoryEmptyState, Alert, Section } from "../compo
 import { useTranslation } from "../i18n/useTranslation.js";
 import { gameDescription, gameTitle } from "../i18n/gameInfo.js";
 
+/** "View all N games" pill shown on the right of a category heading. */
+function ViewAllControl({ section, types, t }) {
+  const label = t("View all {count} games", { count: section.games.length });
+  const arrow = (
+    <svg className="games-page__view-all-icon" width="14" height="14" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  );
+  // Same destination as the sidebar category link
+  const type = types.find((x) => x.name === section.category);
+  if (!type) {
+    return <span className="games-page__view-all">{label}{arrow}</span>;
+  }
+  return (
+    <Link to={`/?typeId=${type.id}`} className="games-page__view-all">{label}{arrow}</Link>
+  );
+}
+
 export default function GamesPage() {
   const [params] = useSearchParams();
   const typeId = params.get("typeId") || undefined;
-  const { byId } = useGameTypes();
+  const { byId, types } = useGameTypes();
   const activeType = typeId ? byId[typeId] : null;
   const context = useOutletContext();
   const searchQuery = context?.searchQuery || "";
@@ -143,13 +162,6 @@ export default function GamesPage() {
     return organizeGamesByCategory(filteredGames);
   }, [filteredGames, typeId, searchQuery]);
 
-  // Page heading
-  const heading = activeType
-    ? t(activeType.name)
-    : searchQuery.trim()
-    ? t('Search: "{query}"', { query: searchQuery })
-    : t("All Games");
-
   // Show hero only on main games page (no category filter, no search)
   const showHero = !typeId && !searchQuery.trim();
 
@@ -160,18 +172,6 @@ export default function GamesPage() {
 
       {/* Games Content */}
       <div className="games-page__sections">
-        {/* Page Header */}
-        <div className="games-page__head">
-          <h1 className="page-title">{heading}</h1>
-          {pagination && (
-            <span className="muted">
-              {(searchQuery.trim() || typeId) && filteredGames.length !== pagination.total
-                ? t("{count} of {total} games", { count: filteredGames.length, total: pagination.total })
-                : t("{count} games", { count: filteredGames.length })}
-            </span>
-          )}
-        </div>
-
         {loading && <GameGridSkeleton sectioned={!typeId && !searchQuery.trim()} label={t("Loading games...")} />}
         {error && !loading && <Alert variant="error">{t(error)}</Alert>}
         {refreshError && !error && (
@@ -205,19 +205,13 @@ export default function GamesPage() {
                 key={section.category || index}
                 title={section.category ? t("{category} Games", { category: t(section.category) }) : t("Other Games")}
                 spacing={index === sections.length - 1 ? "none" : "lg"}
+                actions={section.games.length > 6 ? <ViewAllControl section={section} types={types} t={t} /> : null}
               >
                 <div className="game-grid">
                   {section.games.slice(0, 6).map((game) => (
                     <GameCard key={game.id} game={game} priority={index === 0} />
                   ))}
                 </div>
-                {section.games.length > 6 && (
-                  <div className="games-page__section-more">
-                    <span className="muted">
-                      {t("+{count} more games", { count: section.games.length - 6 })}
-                    </span>
-                  </div>
-                )}
               </Section>
             ))}
           </div>

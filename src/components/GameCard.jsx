@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import { Badge } from "./ui";
 import { getGameDisplayTags, getGameArtwork } from "../lib/gameHelpers.jsx";
 import { CARD_IMAGE_SIZES } from "../lib/cardImages.js";
-import RatingBadge from "./rating/RatingBadge.jsx";
 import { useTranslation } from "../i18n/useTranslation.js";
 import { gameDescription, gameTitle } from "../i18n/gameInfo.js";
 
@@ -88,10 +87,6 @@ export default function GameCard({ game, priority = false }) {
         )}
 
         <p className="game-card__desc">{gameDescription(game, lang)}</p>
-
-        <div className="game-card__rating">
-          <RatingBadge game={game} />
-        </div>
 
         {/* Play button - white icon on dark green */}
         <div className="game-card__play" aria-hidden="true">

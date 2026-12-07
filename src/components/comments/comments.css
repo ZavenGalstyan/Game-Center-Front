@@ -11,27 +11,14 @@
   --comments-shimmer: linear-gradient(90deg, rgba(168, 187, 181, 0.07), rgba(168, 187, 181, 0.16), rgba(168, 187, 181, 0.07));
 
   position: relative;
-  max-width: 1100px;
-  margin: var(--section-gap) auto 0;
-  padding: 28px 32px 32px;
+  min-width: 0;
+  padding: 24px;
   background: linear-gradient(110deg, rgba(7, 27, 24, 0.95) 0%, rgba(6, 51, 38, 0.55) 100%);
   border: 1px solid var(--comments-line);
   border-radius: var(--radius-card);
-  /* `clip`, not just `hidden`: the glow below overhangs the right edge, and a
-     hidden-overflow box can still be scrolled sideways by focus/scrollIntoView. */
   overflow: hidden;
   overflow: clip;
   scroll-margin-top: calc(var(--header-height) + var(--space-4));
-}
-.comments::before {
-  content: "";
-  position: absolute;
-  top: -140px;
-  right: -100px;
-  width: 360px;
-  height: 360px;
-  background: radial-gradient(circle, rgba(0, 232, 143, 0.07) 0%, rgba(0, 232, 143, 0) 70%);
-  pointer-events: none;
 }
 .comments > * {
   position: relative;
@@ -51,22 +38,16 @@
 
 /* ---------- Header ---------- */
 .comments__head {
-  margin-bottom: var(--space-6);
-}
-.comments__eyebrow {
-  margin: 0 0 6px;
-  font-size: var(--font-sm);
-  font-weight: var(--weight-semibold);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--accent-text);
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--comments-line);
 }
 .comments__title {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   margin: 0;
-  font-size: var(--font-xl);
+  font-size: var(--font-lg, var(--font-xl));
   font-weight: var(--weight-bold);
   line-height: var(--line-short);
   color: var(--text);
@@ -75,9 +56,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 32px;
-  height: 26px;
-  padding: 0 10px;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 8px;
   border-radius: var(--radius-full);
   border: 1px solid var(--color-success-border);
   background: var(--color-success-bg);
@@ -129,20 +110,12 @@ img.comment-avatar {
 
 /* ---------- Write area ---------- */
 .comments__write {
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-4);
 }
 
 .comment-composer {
   display: flex;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--comments-line);
-  border-radius: var(--radius-lg);
-  background: var(--comments-surface);
-  transition: border-color var(--duration-default) var(--ease-default);
-}
-.comment-composer:focus-within {
-  border-color: var(--comments-line-strong);
+  gap: var(--space-3);
 }
 .comment-composer__form {
   flex: 1;
@@ -196,7 +169,7 @@ img.comment-avatar {
   position: relative;
 }
 .comment-field__input.ui-textarea {
-  min-height: 92px;
+  min-height: 88px;
   padding-bottom: 28px;
   resize: vertical;
   font-family: inherit;
@@ -327,7 +300,7 @@ img.comment-avatar {
 .comments__list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -339,24 +312,15 @@ img.comment-avatar {
 
 .comment-card {
   display: flex;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid rgba(168, 187, 181, 0.08);
-  border-radius: var(--radius-lg);
-  background: var(--comments-surface);
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
-  transition:
-    border-color var(--duration-default) var(--ease-default),
-    transform var(--duration-default) var(--ease-default),
-    box-shadow var(--duration-default) var(--ease-default);
-}
-.comment-card:hover {
-  border-color: var(--comments-line-strong);
-  transform: translateY(-1px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.26);
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+  border: 0;
+  border-top: 1px solid var(--comments-line);
+  background: transparent;
 }
 .comment-card.is-own {
-  border-left: 3px solid rgba(0, 232, 143, 0.5);
+  box-shadow: inset 2px 0 0 rgba(0, 232, 143, 0.45);
+  padding-left: var(--space-3);
 }
 .comment-card.is-new {
   animation: comment-in 480ms var(--ease-out) both;
@@ -500,10 +464,6 @@ img.comment-avatar {
 }
 
 /* Skeleton cards */
-.comment-card--skeleton:hover {
-  transform: none;
-  border-color: rgba(168, 187, 181, 0.08);
-}
 .comment-card--skeleton .comment-avatar,
 .comment-skeleton-line {
   background: var(--comments-shimmer);
@@ -530,30 +490,33 @@ img.comment-avatar {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: var(--space-8) var(--space-4);
-  border: 1px dashed rgba(168, 187, 181, 0.16);
-  border-radius: var(--radius-lg);
+  padding: var(--space-5) var(--space-4) var(--space-2);
+  border-top: 1px solid var(--comments-line);
   text-align: center;
 }
 .comments__empty-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 52px;
-  margin-bottom: var(--space-3);
+  width: 36px;
+  height: 36px;
+  margin-bottom: var(--space-2);
   border-radius: 50%;
   background: var(--color-success-bg);
 }
+.comments__empty-icon svg {
+  width: 18px;
+  height: 18px;
+}
 .comments__empty-title {
-  margin: 0 0 4px;
-  font-size: var(--font-base);
+  margin: 0 0 2px;
+  font-size: var(--font-md-plus);
   font-weight: var(--weight-bold);
   color: var(--text);
 }
 .comments__empty-text {
   margin: 0;
-  font-size: var(--font-md);
+  font-size: var(--font-sm-plus);
   color: var(--text-secondary);
 }
 
@@ -625,15 +588,16 @@ img.comment-avatar {
 /* ---------- Responsive ---------- */
 @media (max-width: 767px) {
   .comments {
-    padding: 20px 16px 24px;
+    padding: 18px 16px;
   }
   .comments__title {
     font-size: var(--font-modal-title);
   }
-  .comment-composer,
   .comment-card {
-    gap: var(--space-3);
-    padding: var(--space-3) var(--space-4);
+    padding: var(--space-3) 0;
+  }
+  .comment-card.is-own {
+    padding-left: var(--space-3);
   }
   .comment-composer > .comment-avatar {
     display: none;
@@ -671,11 +635,6 @@ img.comment-avatar {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .comment-card,
-  .comment-card:hover {
-    transition: none;
-    transform: none;
-  }
   .comment-card.is-new,
   .comments__composer-skeleton,
   .comment-allowance--loading,

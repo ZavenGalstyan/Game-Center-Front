@@ -83,8 +83,9 @@ const GAME_TAGLINES = {
   "Bowling Master 3D": "Aim your shot, control the spin of your bowling ball, and knock down all ten pins as you chase the perfect 300.",
   "Darts Championship 3D": "Test your precision, master challenging checkouts, and compete against skilled AI opponents in exciting 301 and 501 darts matches.",
   "Archery Master 3D": "Master your aim, hit challenging targets, and conquer 50 exciting archery levels across five unique worlds.",
-  "Haunted Mansion Escape": "EXPLORE • SOLVE • ESCAPE",
-  "Space Station Escape": "REPAIR • UNLOCK • SURVIVE",
+  "Haunted Mansion Escape": "Explore a haunted mansion, uncover hidden secrets, and solve puzzles to escape.",
+  "Alpine Rush": "Race down snowy mountains, master sharp turns, and conquer challenging slopes.",
+  "Space Station Escape": "Repair a damaged space station, solve puzzles, and escape before time runs out.",
   "Outpost 47: Frozen Secrets": "Explore a frozen research station and uncover its darkest secrets.",
   "Motel 6: Last Guest": "Work the night shift at a mysterious motel where every guest hides a secret.",
   "Ultimate MMA Championship 3D": "Step into the octagon, master your fighting skills, and become the ultimate MMA champion.",
@@ -200,6 +201,7 @@ const GAME_TAGLINES = {
   "Prison Escape 3D": "Plan your escape, solve puzzles, and sneak your way to freedom.",
   "Prison Escape": "Plan your escape, solve puzzles, and sneak your way to freedom.",
   "Urban Skate Rush": "Master street tricks, explore urban skateparks, and build epic combos.",
+  "Texas Hold'em Poker": "Take your seat at the ultimate Texas Hold'em Poker table.",
 };
 
 // Game-specific About section decorations (maps to CSS data-decoration attribute)
@@ -382,6 +384,10 @@ const GAME_DECORATIONS = {
   "Prison Escape 3D": "prison-escape",
   "Prison Escape": "prison-escape",
   "Urban Skate Rush": "urban-skate-rush",
+  "Texas Hold'em Poker": "texas-holdem-poker",
+  "Space Station Escape": "space-station-escape",
+  "Haunted Mansion Escape": "haunted-mansion-escape",
+  "Alpine Rush": "alpine-rush",
 };
 
 // Short descriptions displayed below the tagline (only for games that need it)
@@ -581,15 +587,20 @@ export default function GameDetail() {
         <p className="game-page__about-text">{GAME_ABOUT_OVERRIDES[game.name] || gameDescription(game, lang)}</p>
       </section>
 
-      <GameRatingPanel
-        key={game.id || game._id}
-        gameId={game.id || game._id}
-        initialStats={{ averageRating: game.averageRating, ratingsCount: game.ratingsCount }}
-        onStatsChange={onRatingStatsChange}
-        onRequestLogin={requestLogin}
-      />
+      {/* Ratings + comments: two columns on wide containers, stacked (ratings first) otherwise */}
+      <div className="game-social">
+        <div className="game-social__inner">
+          <GameRatingPanel
+            key={game.id || game._id}
+            gameId={game.id || game._id}
+            initialStats={{ averageRating: game.averageRating, ratingsCount: game.ratingsCount }}
+            onStatsChange={onRatingStatsChange}
+            onRequestLogin={requestLogin}
+          />
 
-      <GameComments key={`comments-${game.id || game._id}`} gameId={game.id || game._id} onRequestAuth={openAuth} />
+          <GameComments key={`comments-${game.id || game._id}`} gameId={game.id || game._id} onRequestAuth={openAuth} />
+        </div>
+      </div>
     </article>
   );
 }

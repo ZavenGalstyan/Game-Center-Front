@@ -29,7 +29,8 @@
       "Bash(npx eslint:*)",
       "Bash(node --check:*)",
       "Bash(node scripts/images/build-card-images.mjs:*)",
-      "Bash(node:*)"
+      "Bash(node:*)",
+      "Bash(npm run dev:*)"
     ]
   }
 }
