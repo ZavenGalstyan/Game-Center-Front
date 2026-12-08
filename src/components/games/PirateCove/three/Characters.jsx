@@ -3,8 +3,7 @@
  * shoulders → elbows, hips → knees) dressed per type, posed procedurally
  * every frame from engine state. No skinned meshes, no animation files:
  *
- *   pirate    coat, tricorn, bag, cutlass · walk/run/sprint, 3-hit combo,
- *             block, dodge roll, dig (with shovel), open, jump, hurt, fall
+ *   pirate    rendered by PirateHero.jsx (sculpted model, IK gait)
  *   grunt     bandana, vest, cutlass       · telegraphed windup → strike
  *   captain   big coat, plumed hat, beard  · heavier, slower windup
  *   skeleton  bones + rags, rusty blade    · rattly, quick
@@ -15,6 +14,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { M } from "./materials.js";
 import { ATTACKS } from "../engine/onfoot.js";
+import { PirateHero, disposePirateGeometry } from "./PirateHero.jsx";
 
 const G = {};
 function geo(key, make) {
@@ -22,6 +22,7 @@ function geo(key, make) {
   return G[key];
 }
 export function disposeCharacterGeometry() {
+  disposePirateGeometry();
   for (const k of Object.keys(G)) {
     G[k].dispose();
     delete G[k];
@@ -204,7 +205,12 @@ function attackPose(k, u) {
   return { ax: lerp(lerp(-0.3, -2.9, w), -0.5, s), ay: 0, az: 0, ex: lerp(-0.6, -0.15, s), twist: 0, bend: lerp(lerp(0, -0.15, w), 0.35, s) };
 }
 
-export function Character({ body, type, hpBar = false }) {
+/** The player pirate has its own detailed model; everyone else uses the shared rig. */
+export function Character(props) {
+  return props.type === "pirate" ? <PirateHero body={props.body} /> : <RigCharacter {...props} />;
+}
+
+function RigCharacter({ body, type, hpBar = false }) {
   const root = useRef();
   const parts = useRef({});
   const bar = useRef();
