@@ -21,6 +21,12 @@ function blend(a, b, k) {
  *   { m(mode), vx, vy, st(stride), jk(jump kind), at(air time), sc(script kind), k(script progress), landT, wallDir }
  */
 export function poseFor(q, t) {
+  const p = basePose(q, t);
+  p.wave = t * 9 + (q.st || 0) * 0.05;
+  return p;
+}
+
+function basePose(q, t) {
   const m = q.m;
   const speed = Math.abs(q.vx || 0);
   const ph = ((q.st || 0) * TAU) / 92;
@@ -159,7 +165,7 @@ export function drawFigure(ctx, x, feetY, dir, pose, style) {
     ctx.beginPath();
     limb(ctx, 0, hipY, pose.t2, 15, pose.s2, 15.5);
     ctx.stroke();
-    ctx.lineWidth = 5 * bulk;
+    ctx.lineWidth = 5.2 * bulk;
     ctx.beginPath();
     limb(ctx, sx, sy, pose.u2, 11, pose.f2, 11);
     ctx.stroke();
@@ -197,19 +203,30 @@ export function drawFigure(ctx, x, feetY, dir, pose, style) {
     ctx.restore();
   };
 
+  // scarf tails: short tapered ribbons fluttering back-and-down from the
+  // nape, drawn behind the body so they never read as a stiff rear arm
+  if (style.scarf) {
+    const w = pose.wave || 0;
+    ctx.fillStyle = style.scarf;
+    const bx = nx - Math.cos(lean) * 4;
+    const by = ny + 2 + Math.sin(lean) * 4;
+    for (const [len, drop, off, wd] of [[15, 5, 0, 3], [11, 9, 1.7, 2.4]]) {
+      const f1 = Math.sin(w + off) * 2.2;
+      const f2 = Math.sin(w * 1.3 + off + 1) * 3;
+      const ex = bx - len;
+      const ey = by + drop + f2;
+      ctx.beginPath();
+      ctx.moveTo(bx, by - wd / 2);
+      ctx.quadraticCurveTo(bx - len * 0.5, by + drop * 0.3 + f1 - wd / 2, ex, ey);
+      ctx.quadraticCurveTo(bx - len * 0.5, by + drop * 0.3 + f1 + wd / 2, bx, by + wd / 2);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
   if (style.rim) pass(-1.3, -1.3, style.rim, style.rim, style.rim);
   pass(0, 0, style.body, style.far, style.body);
 
-  // scarf / visor accents
-  if (style.scarf) {
-    ctx.strokeStyle = style.scarf;
-    ctx.lineWidth = 2.6;
-    const wave = Math.sin((pose.wave || 0) + feetY * 0.02);
-    ctx.beginPath();
-    ctx.moveTo(nx, ny + 1);
-    ctx.quadraticCurveTo(nx - 10, ny + 1 + wave * 3, nx - 20, ny + 4 + wave * 5);
-    ctx.stroke();
-  }
   if (style.visor) {
     ctx.strokeStyle = style.visor;
     ctx.lineWidth = 2.4;
