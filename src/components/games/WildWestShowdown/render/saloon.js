@@ -15,6 +15,7 @@
  * doors, piano, beams and street are built here with Poly Haven PBR sets.
  */
 import * as THREE from "three";
+import { mergeStatic } from "./merge.js";
 import { loadProp, fitProp, tintProp, pbr, track, preloadSets } from "./assets.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -506,7 +507,7 @@ export async function buildSaloon(stage, { quality = "high", onProgress } = {}) 
   /* ---------------- lights */
   const lights = { lamps: [], key: null, sun: null, bar: null, fill: null };
   const lampColor = 0xffa45a;
-  lights.fill = new THREE.HemisphereLight(0x8a94a8, 0x3a2818, env.sky === "night" ? 0.22 : 0.42);
+  lights.fill = new THREE.HemisphereLight(0x8a94a8, 0x3a2818, env.sky === "night" ? 0.3 : 0.6);
   root.add(lights.fill);
   // key: the lamp over the table
   lights.key = new THREE.SpotLight(0xffb873, env.sky === "night" ? 10 : 8, 7, 1.0, 0.9, 1.6);
@@ -514,9 +515,7 @@ export async function buildSaloon(stage, { quality = "high", onProgress } = {}) 
   lights.key.target.position.set(0, 0.7, 0);
   root.add(lights.key, lights.key.target);
   // a warm bounce from the felt/table up onto the faces
-  lights.bounce = new THREE.PointLight(0xffb070, 0.9, 3.2, 2);
-  lights.bounce.position.set(0, 1.0, 0);
-  root.add(lights.bounce);
+  lights.bounce = null; // dropped: one more per-fragment light on every material
   // wall lamps
   const lampSpots = [
     V(xL + 0.25, 2.25, (winZs[0] + winZs[1]) / 2),
@@ -525,7 +524,8 @@ export async function buildSaloon(stage, { quality = "high", onProgress } = {}) 
     V(barX + barLen / 2 - 0.6, 2.4, zB + 0.35),
     V(-1.8, 2.3, zF - 0.25),
   ];
-  for (const p of lampSpots) {
+  // only the two bar lamps stay real lights; the rest are covered by the hemisphere fill
+  for (const p of lampSpots.slice(2, 4)) {
     const l = new THREE.PointLight(lampColor, env.sky === "night" ? 5.5 : 3.2, 6.5, 1.6);
     l.position.copy(p).add(V(p.x < xL + 1 ? 0.25 : p.x > xR - 1 ? -0.25 : 0, -0.15, p.z < zB + 1 ? 0.25 : p.z > zF - 1 ? -0.25 : 0));
     root.add(l);
@@ -630,10 +630,11 @@ export async function buildSaloon(stage, { quality = "high", onProgress } = {}) 
   J(put("Lantern_01", 0.3, V(barX - barLen / 2 + 0.5, 1.11, barZ + 0.05), 0.4));
   J(put("brass_goblets", 0.2, V(barX - 0.6, 1.11, barZ + 0.12), 0.3));
   J(put("wine_bottles_01", 0.33, V(barX + 0.6, 1.11, barZ + 0.05), -0.2));
-  for (let i = 0; i < 3; i++) for (const y of [1.47, 1.87, 2.27]) J(put("wine_bottles_01", 0.33, V(barX - barLen / 2 + 1.0 + i * ((barLen - 2) / 2) + (rng() - 0.5) * 0.4, y + 0.02, zB + 0.17), rng() * 6));
+  // (bottle clusters are the heaviest props: fewer of them below High)
+  for (let i = 0; i < 3; i++) for (const y of quality === "high" ? [1.47, 1.87, 2.27] : [1.47, 2.27]) if (quality === "high" || i !== 1) J(put("wine_bottles_01", 0.33, V(barX - barLen / 2 + 1.0 + i * ((barLen - 2) / 2) + (rng() - 0.5) * 0.4, y + 0.02, zB + 0.17), rng() * 6));
   J(put("ornate_mirror_01", 1.35, V(barX, 1.55, zB + 0.12), 0, { axis: "x", ground: false }).then((p) => p && (p.position.y = 2.6)));
   J(put("vintage_cabinet_01", 2.0, V(barX - barLen / 2 - 0.55, 0, zB + 0.35), 0, { axis: "y" }));
-  for (let i = 0; i < Math.floor(barLen / 1.1); i++) J(put("wooden_stool_01", 0.72, V(barX - barLen / 2 + 0.6 + i * 1.1, 0, barZ + 0.85), rng() * 6));
+  for (let i = 0; i < Math.floor(barLen / 1.1); i += quality === "high" ? 1 : 2) J(put("wooden_stool_01", 0.72, V(barX - barLen / 2 + 0.6 + i * 1.1, 0, barZ + 0.85), rng() * 6));
   if (decor.has("clock")) {
     J(put("mantel_clock_01", 0.34, V(barX + barLen / 2 - 0.4, 2.27, zB + 0.17), 0));
     J(put("vintage_grandfather_clock_01", 2.05, V(xR - 0.4, 0, zB + 2.2), -Math.PI / 2));
@@ -730,6 +731,9 @@ export async function buildSaloon(stage, { quality = "high", onProgress } = {}) 
   onProgress?.(0.55);
   let n = 0;
   await Promise.all(jobs.map((j) => j.then(() => onProgress?.(0.55 + (++n / jobs.length) * 0.25))));
+
+  // bake the static room into a few meshes per area (door leaves stay separate: they swing)
+  mergeStatic(root, { skip: new Set(doors.leaves.map((L) => L.pivot)), own: track });
 
   /* ---------------- update */
   let t = 0;
