@@ -224,29 +224,34 @@ function draw(ctx, engine, size, target, skin, settings, flash) {
   if (engine.status === "throwing" || engine.status === "fail-anim") {
     const tb = engine.thrownBlade;
     const totalLen = geo.insertDepth + geo.handleStick;
-    let tipX, tipY, angle;
+    // u points from the blade tip toward the handle. In flight and at rest the
+    // tip leads (u is "down", the blade travels "up"); on impact the tip ends
+    // inside the wood and the handle points outward — exactly how an embedded
+    // blade is drawn, so there is no flip or snap on landing.
+    const ux0 = Math.cos(IMPACT_WORLD_ANGLE), uy0 = Math.sin(IMPACT_WORLD_ANGLE);
+    const endX = cx + ux0 * (radius - geo.insertDepth);
+    const endY = cy + uy0 * (radius - geo.insertDepth);
+    let ux = ux0, uy = uy0, tipX, tipY;
     if (engine.status === "throwing") {
       const p = easeOutQuad(Math.min(1, tb.t / tb.duration));
-      const impactX = cx + Math.cos(IMPACT_WORLD_ANGLE) * radius;
-      const impactY = cy + Math.sin(IMPACT_WORLD_ANGLE) * radius;
-      tipX = homeX + (impactX - homeX) * p;
-      tipY = homeY + (impactY - homeY) * p;
-      angle = -Math.PI / 2;
+      const startX = homeX, startY = homeY - totalLen * 0.15;
+      tipX = startX + (endX - startX) * p;
+      tipY = startY + (endY - startY) * p;
     } else {
       const p = Math.min(1, engine.failT / 0.55);
       const a = tb.failWorldAngle;
-      const startX = cx + Math.cos(IMPACT_WORLD_ANGLE) * radius;
-      const startY = cy + Math.sin(IMPACT_WORLD_ANGLE) * radius;
-      const deflectX = Math.cos(a) * (60 + p * 140);
-      const deflectY = Math.sin(a) * 30 + p * 220;
-      tipX = startX + deflectX * p;
-      tipY = startY + deflectY;
-      angle = -Math.PI / 2 + p * 2.4;
+      const angle = p * 2.4;
+      // tumble about a point a little behind the tip, starting from the impact pose
+      const pivotX = endX + ux0 * totalLen * 0.15 + Math.cos(a) * (60 + p * 140) * p;
+      const pivotY = endY + uy0 * totalLen * 0.15 + Math.sin(a) * 30 * p + p * 220;
+      ux = Math.cos(angle) * ux0 - Math.sin(angle) * uy0;
+      uy = Math.sin(angle) * ux0 + Math.cos(angle) * uy0;
+      tipX = pivotX - ux * totalLen * 0.15;
+      tipY = pivotY - uy * totalLen * 0.15;
     }
-    const dx = Math.cos(angle), dy = Math.sin(angle);
     drawBlade(ctx, {
-      tipX: tipX - dx * totalLen * 0.15, tipY: tipY - dy * totalLen * 0.15,
-      handleX: tipX + dx * totalLen * 0.85, handleY: tipY + dy * totalLen * 0.85,
+      tipX, tipY,
+      handleX: tipX + ux * totalLen, handleY: tipY + uy * totalLen,
       width: geo.width, skin, quality,
     });
   }

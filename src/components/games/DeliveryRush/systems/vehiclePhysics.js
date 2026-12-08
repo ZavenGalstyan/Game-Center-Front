@@ -86,7 +86,9 @@ function subStep(s, input, ctx, dt) {
 
   /* ------------------------------------------------------------ steering */
 
-  const steerTarget = clamp(input.steer, -1, 1);
+  // input.steer is +1 for right; yaw is +1 toward +X, which is the driver's LEFT
+  // when facing +Z, so the sign flips here.
+  const steerTarget = -clamp(input.steer, -1, 1);
   // steering input is smoothed, and gets less eager the faster you go — but
   // never so much that low-speed manoeuvring feels dead
   const rate = Math.abs(steerTarget) > Math.abs(s.steer) ? 6.5 : 9.5;
