@@ -331,6 +331,11 @@ export function buildHumanoid(opts = {}) {
   const foreL = 0.27 * s;
   const hr = (opts.headR || 0.112) * s;
   const legR = s * bulk * limb * legFit;
+  // lowPoly: a lighter LOD (fewer loft / sphere segments, mitten hands) for
+  // crowds; true = 0.45 of the segments, or pass the fraction itself
+  const lp = !!opts.lowPoly;
+  const lpK = typeof opts.lowPoly === "number" ? opts.lowPoly : 0.45;
+  const SG = (n) => (lp ? Math.max(5, Math.round(n * lpK)) : n);
   const armR = s * bulk * limb * topFit;
 
   const root = new THREE.Group();
@@ -341,7 +346,7 @@ export function buildHumanoid(opts = {}) {
   const P = {};
 
   // pelvis / hips / glutes
-  P.pelvis = mesh(loft(scl(PELVIS, s, s * bulk * hipK * Math.max(1, legFit), s * bulk * Math.max(1, legFit), s)), M.bottom, sh);
+  P.pelvis = mesh(loft(scl(PELVIS, s, s * bulk * hipK * Math.max(1, legFit), s * bulk * Math.max(1, legFit), s), SG(22)), M.bottom, sh);
   body.add(P.pelvis);
 
   // legs
@@ -350,21 +355,21 @@ export function buildHumanoid(opts = {}) {
     const hip = new THREE.Group();
     hip.position.set(sx * hipW, -0.02 * s, 0);
     body.add(hip);
-    const thigh = mesh(loft(scl(THIGH, thighL, legR, legR, s)), M.bottom, sh);
+    const thigh = mesh(loft(scl(THIGH, thighL, legR, legR, s), SG(22)), M.bottom, sh);
     hip.add(thigh);
     const knee = new THREE.Group();
     knee.position.y = -thighL;
     hip.add(knee);
-    const kneeCap = mesh(sphere(0.05 * legR, 14, 10), M.bottom, sh);
+    const kneeCap = mesh(sphere(0.05 * legR, SG(14), SG(10)), M.bottom, sh);
     kneeCap.position.z = 0.012 * s;
     knee.add(kneeCap);
-    const shin = mesh(loft(scl(SHIN, shinL, legR, legR, s)), M.bottom, sh);
+    const shin = mesh(loft(scl(SHIN, shinL, legR, legR, s), SG(22)), M.bottom, sh);
     knee.add(shin);
     const ankle = new THREE.Group();
     ankle.position.y = -shinL;
     knee.add(ankle);
-    const shoeGeo = cached(`shoe:${s.toFixed(4)}:${bulk.toFixed(4)}`, () => {
-      const g = loft(scl(SHOE, s * 1.05, s * bulk, s), 18).clone();
+    const shoeGeo = cached(`shoe:${s.toFixed(4)}:${bulk.toFixed(4)}${lp ? `:lp${lpK}` : ""}`, () => {
+      const g = loft(scl(SHOE, s * 1.05, s * bulk, s), SG(18)).clone();
       g.rotateX(Math.PI / 2);
       g.translate(0, -0.045 * s, 0);
       return g;
@@ -388,23 +393,23 @@ export function buildHumanoid(opts = {}) {
   const spine = new THREE.Group();
   spine.position.y = 0.05 * s;
   body.add(spine);
-  P.abdomen = mesh(loft(scl(ABDOMEN, s, s * bulk * topFit, s * bulk * topFit, s)), M.top, sh);
+  P.abdomen = mesh(loft(scl(ABDOMEN, s, s * bulk * topFit, s * bulk * topFit, s), SG(22)), M.top, sh);
   spine.add(P.abdomen);
   const chest = new THREE.Group();
   chest.position.y = 0.2 * s;
   spine.add(chest);
   const chestRings = CHEST.map((r, i) => (i >= 2 && i <= 4 ? { ...r, rx: r.rx * shoulderK } : r));
-  P.torso = mesh(loft(scl(chestRings, s, s * bulk * topFit, s * bulk * topFit, s)), M.top, sh);
+  P.torso = mesh(loft(scl(chestRings, s, s * bulk * topFit, s * bulk * topFit, s), SG(22)), M.top, sh);
   chest.add(P.torso);
   const neck = new THREE.Group();
   neck.position.y = 0.3 * s;
   chest.add(neck);
-  P.neck = mesh(loft(scl(NECK, s, s * Math.sqrt(bulk), s * Math.sqrt(bulk), s)), M.neck || M.head || M.skin, sh);
+  P.neck = mesh(loft(scl(NECK, s, s * Math.sqrt(bulk), s * Math.sqrt(bulk), s), SG(22)), M.neck || M.head || M.skin, sh);
   neck.add(P.neck);
   const head = new THREE.Group();
   head.position.y = 0.075 * s;
   neck.add(head);
-  P.head = mesh(loft(scl(HEAD, hr, hr, hr, hr), 26), M.head || M.skin, sh);
+  P.head = mesh(loft(scl(HEAD, hr, hr, hr, hr), SG(26)), M.head || M.skin, sh);
   P.head.position.y = -0.02 * s;
   head.add(P.head);
   J.spine = spine;
@@ -420,18 +425,18 @@ export function buildHumanoid(opts = {}) {
     const iris = (M.iris = M.iris || new THREE.MeshStandardMaterial({ color: opts.eyeColor || "#3a2a1c", roughness: 0.15 }));
     const lips = (M.lips = M.lips || new THREE.MeshStandardMaterial({ color: "#8a4a40", roughness: 0.6 }));
     for (const sx of [1, -1]) {
-      const eye = mesh(sphere(hr * 0.13, 12, 10), white, false);
+      const eye = mesh(sphere(hr * 0.13, SG(12), SG(10)), white, false);
       eye.position.set(sx * hr * 0.33, fl + hr * 0.98, fz - hr * 0.15);
       eye.scale.set(1, 0.7, 0.6);
       head.add(eye);
-      const ir = mesh(sphere(hr * 0.062, 10, 8), iris, false);
+      const ir = mesh(sphere(hr * 0.062, SG(10), SG(8)), iris, false);
       ir.position.set(sx * hr * 0.33, fl + hr * 0.98, fz - hr * 0.08);
       head.add(ir);
       const brow = mesh(box(hr * 0.34, hr * 0.065, hr * 0.1), M.hair || iris, false);
       brow.position.set(sx * hr * 0.33, fl + hr * 1.16, fz - hr * 0.09);
       brow.rotation.z = sx * -0.12;
       head.add(brow);
-      const ear = mesh(sphere(hr * 0.21, 10, 8), M.head || M.skin, sh);
+      const ear = mesh(sphere(hr * 0.21, SG(10), SG(8)), M.head || M.skin, sh);
       ear.scale.set(0.32, 1, 0.68);
       ear.position.set(sx * hr * 0.86, fl + hr * 0.92, -hr * 0.06);
       head.add(ear);
@@ -449,14 +454,14 @@ export function buildHumanoid(opts = {}) {
     const k = opts.hair === "buzz" ? 0.985 : opts.hair === "long" ? 1.07 : 1.04;
     const rings = scl(HAIR, hr, hr * k, hr * k, hr);
     if (opts.hair === "long") rings.unshift({ y: 0.25 * hr, rx: 0.86 * hr, rz: 0.82 * hr, ox: 0, oz: -0.22 * hr, p: 2 });
-    const hair = mesh(loft(rings, 24, { capBottom: false }), M.hair, sh);
+    const hair = mesh(loft(rings, SG(24), { capBottom: false }), M.hair, sh);
     hair.position.y = -0.02 * s;
     hair.rotation.x = opts.hair === "long" ? -0.05 : -0.12; // hairline back, face clear
     head.add(hair);
     P.hair = hair;
   }
   if (opts.beard) {
-    const b = mesh(loft(scl(BEARD, hr, hr * 1.03, hr * 1.03, hr), 22, { capTop: false }), M.hair, sh);
+    const b = mesh(loft(scl(BEARD, hr, hr * 1.03, hr * 1.03, hr), SG(22), { capTop: false }), M.hair, sh);
     b.position.y = -0.02 * s;
     head.add(b);
     const tache = mesh(box(hr * 0.42, hr * 0.07, hr * 0.08), M.hair, false);
@@ -471,16 +476,16 @@ export function buildHumanoid(opts = {}) {
     const shg = new THREE.Group();
     shg.position.set(sx * shoulder, 0.226 * s, -0.005 * s);
     chest.add(shg);
-    const upper = mesh(loft(scl(UPPER.map((r) => ({ ...r, ox: (r.ox || 0) * sx })), upperL, armR, armR, s)), M.arms || M.top, sh);
+    const upper = mesh(loft(scl(UPPER.map((r) => ({ ...r, ox: (r.ox || 0) * sx })), upperL, armR, armR, s), SG(22)), M.arms || M.top, sh);
     const delt = upper;
     shg.add(upper);
     const el = new THREE.Group();
     el.position.y = -upperL;
     shg.add(el);
-    const elbow = mesh(sphere(0.04 * armR, 12, 10), M.arms || M.top, sh);
+    const elbow = mesh(sphere(0.04 * armR, SG(12), SG(10)), M.arms || M.top, sh);
     elbow.position.z = -0.008 * s;
     el.add(elbow);
-    const fore = mesh(loft(scl(FORE, foreL, armR, armR, s)), M.fore || M.arms || M.top, sh);
+    const fore = mesh(loft(scl(FORE, foreL, armR, armR, s), SG(22)), M.fore || M.arms || M.top, sh);
     el.add(fore);
     const wr = new THREE.Group();
     wr.position.y = -foreL;
@@ -497,7 +502,7 @@ export function buildHumanoid(opts = {}) {
       sh,
     );
     wr.add(palm);
-    for (let f = 0; f < 4; f++) {
+    for (let f = 0; f < (lp && opts.staticHands ? 0 : 4); f++) {
       const fx = (0.026 - f * 0.0173) * hs * sx;
       const len = [0.028, 0.031, 0.03, 0.024][f] * hs;
       const base = new THREE.Group();
@@ -518,6 +523,12 @@ export function buildHumanoid(opts = {}) {
         base.rotation.x = -k * 1.25;
         mid.rotation.x = -k * 1.45;
       }
+    }
+    if (lp && opts.staticHands) {
+      const mitt = mesh(box(0.074 * hs, 0.05 * hs, 0.03 * hs), handMat, false);
+      mitt.position.set(0, -0.105 * hs, 0.008 * hs);
+      mitt.rotation.x = -0.35;
+      wr.add(mitt);
     }
     const thumb = new THREE.Group();
     thumb.position.set(-0.04 * hs * sx, -0.03 * hs, 0.012 * hs);
@@ -545,7 +556,7 @@ export function buildHumanoid(opts = {}) {
   }
 
   for (const j of Object.values(J)) j.userData.joint = true;
-  return { root, body, joints: J, parts: P, fingers, size: { H, s, hipY, thighL, shinL, upperL, foreL, shoulder, hr }, cur: zeroPose(), bulk, dims: { s, bulk, topFit, shoulderK, legFit, hipK } };
+  return { root, body, joints: J, parts: P, fingers, size: { H, s, hipY, thighL, shinL, upperL, foreL, shoulder, hr }, cur: zeroPose(), bulk, dims: { s, bulk, topFit, shoulderK, legFit, hipK, lp, SG } };
 }
 
 /**
@@ -559,7 +570,7 @@ export function shell(rig, part, mat, { k = 1.08, p = 2.6, from = 0, to = 99, sh
   const src = part === "chest" ? CHEST : part === "abdomen" ? ABDOMEN : PELVIS;
   const rings = src.slice(from, to + 1).map((r, i) => ({ ...r, rx: r.rx * (part === "chest" && i + from >= 2 && i + from <= 4 ? d.shoulderK : 1), p }));
   const kx = d.s * d.bulk * (part === "pelvis" ? d.hipK : d.topFit) * k;
-  const m = mesh(loft(scl(rings, d.s, kx, d.s * d.bulk * d.topFit * k, d.s), 24), mat, shadows);
+  const m = mesh(loft(scl(rings, d.s, kx, d.s * d.bulk * d.topFit * k, d.s), d.SG ? d.SG(24) : 24), mat, shadows);
   (part === "chest" ? rig.joints.chest : part === "abdomen" ? rig.joints.spine : rig.joints.body).add(m);
   return m;
 }
