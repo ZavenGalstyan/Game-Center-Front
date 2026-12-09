@@ -40,8 +40,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const SIT_BACK = 0.343;
 
 export const QUALITY = {
-  high: { pr: 2, msaa: 4, shadows: true, shadowSize: 2048, sunShadow: true, bloom: true, dof: true, dust: 1400, patrons: 4, beams: true, aniso: 8, post: true, cards: "high", fps: 0, props: "props" },
-  medium: { pr: 1, msaa: 0, shadows: true, shadowSize: 1024, sunShadow: false, bloom: true, dof: false, dust: 500, patrons: 2, beams: true, aniso: 4, post: true, cards: "medium", fps: 0, props: "props" },
+  high: { pr: 1.5, msaa: 0, shadows: true, shadowSize: 1024, sunShadow: true, bloom: true, dof: true, dust: 800, patrons: 3, beams: true, aniso: 8, post: true, cards: "high", fps: 0, props: "props" },
+  medium: { pr: 1, msaa: 0, shadows: false, shadowSize: 1024, sunShadow: false, bloom: false, dof: false, dust: 300, patrons: 0, beams: true, aniso: 4, post: false, cards: "medium", fps: 0, props: "props-lite" },
   low: { pr: 0.75, msaa: 0, shadows: false, shadowSize: 512, sunShadow: false, bloom: false, dof: false, dust: 0, patrons: 0, beams: false, aniso: 2, post: false, cards: "low", fps: 30, props: "props-lite" },
 };
 
@@ -135,8 +135,25 @@ export function createWorld(container, opts = {}) {
   let loadToken = 0;
   const owned = new Set();
 
+  /* ---------------------------------------------------------------- shadow scheduling */
+  // The shadow maps are re-rendered at a fraction of the frame rate: the room is static and the
+  // only movers (breathing rivals, cards, chips) shift by sub-pixel amounts per frame. The key
+  // lamp refreshes every 2nd frame, the room-wide sun (static casters) every 6th.
+  let frameNo = 0;
+  let shadowDirty = true;
+  function scheduleShadows() {
+    if (!S || !Q.shadows) return;
+    const k = S.lights.key.shadow;
+    const sn = S.lights.sun.shadow;
+    k.autoUpdate = sn.autoUpdate = false;
+    k.needsUpdate = shadowDirty || frameNo % 2 === 0;
+    sn.needsUpdate = shadowDirty || frameNo % 6 === 3;
+    shadowDirty = false;
+  }
+
   /* ---------------------------------------------------------------- quality */
   function applyShadows() {
+    shadowDirty = true;
     renderer.shadowMap.enabled = Q.shadows;
     if (S) {
       const k = S.lights.key;
@@ -155,7 +172,12 @@ export function createWorld(container, opts = {}) {
           l.shadow.map.dispose();
           l.shadow.map = null;
         }
-      for (const L of S.lights.lamps) L.light.visible = qualityName !== "low" || S.lights.lamps.indexOf(L) < 2;
+      // point lights are the single most expensive thing per fragment: High only
+      for (const L of S.lights.lamps) L.light.visible = qualityName === "high";
+      // the static room only casts shadows on High; at Medium just the table, chairs, people and cards do
+      S.root.traverse((o) => {
+        if (o.name === "merged") o.castShadow = qualityName === "high";
+      });
       for (const b of S.beams) b.mesh.visible = Q.beams;
     }
     bloom.enabled = Q.bloom;
@@ -480,8 +502,9 @@ export function createWorld(container, opts = {}) {
   function holePose(seat, k, up) {
     const a = anchors[seat];
     if (seat === 0) {
-      // the player's own cards: near the rail, leaning back toward the eye
-      return { pos: V(-0.048 + k * 0.094, TABLE_Y + 0.004, 0.4 - k * 0.006), yaw: k ? -0.06 : 0.06, up: true, tilt: 0.3, z: k };
+      // the player's own cards: near the rail, lying face-down (the HUD shows their values);
+      // they turn over only at showdown
+      return { pos: V(-0.048 + k * 0.094, TABLE_Y + 0.004, 0.4 - k * 0.006), yaw: k ? -0.06 : 0.06, up, tilt: 0.1, z: k };
     }
     const p = a.cards.clone().add(a.side.clone().multiplyScalar((k - 0.5) * 0.03)).add(a.dir.clone().multiplyScalar(k * 0.008));
     return { pos: p, yaw: a.face + (k - 0.5) * 0.16, up, z: k };
@@ -524,8 +547,8 @@ export function createWorld(container, opts = {}) {
       chips.set(`b${i}`, s.phase === "complete" ? 0 : p.bet);
       if (p.inHand && !p.folded && p.hole.length === 2 && s.phase !== "waiting") {
         for (let k = 0; k < 2; k++) {
-          const up = i === 0 || p.revealed || !hideOpp;
-          cards.place(holeKey(i, k), up ? p.hole[k] : -1, holePose(i, k, up));
+          const up = p.revealed || !hideOpp;
+          cards.place(holeKey(i, k), up || i === 0 ? p.hole[k] : -1, holePose(i, k, up));
         }
       }
     });
@@ -551,6 +574,7 @@ export function createWorld(container, opts = {}) {
     placeButton(s.dealer, !!prev);
     opts.audio?.shuffle();
     await sleep(D(650));
+    if (!cards || !chips) return; // disposed while animating (restart / unmount)
     // blinds
     const sbP = s.players[s.sbSeat], bbP = s.players[s.bbSeat];
     cowboys[s.sbSeat]?.seat.chips();
@@ -559,6 +583,7 @@ export function createWorld(container, opts = {}) {
     chips.transfer(`s${s.bbSeat}`, `b${s.bbSeat}`, bbP.bet, { delay: D(0.15), dur: D(0.45) });
     opts.audio?.chips(2);
     await sleep(D(350));
+    if (!cards || !chips) return; // disposed while animating (restart / unmount)
     // two passes from the left of the button
     const order = [];
     for (let k = 1; k <= s.players.length; k++) {
@@ -571,10 +596,11 @@ export function createWorld(container, opts = {}) {
     for (let pass = 0; pass < 2; pass++)
       for (const i of order) {
         const delay = D(n++ * 0.13);
-        jobs.push(cards.move(holeKey(i, pass), i === 0 ? s.players[0].hole[pass] : -1, holePose(i, pass, i === 0), { from, dur: D(0.42), delay, arc: 0.05, spin: 1.2 }));
+        jobs.push(cards.move(holeKey(i, pass), i === 0 ? s.players[0].hole[pass] : -1, holePose(i, pass, false), { from, dur: D(0.42), delay, arc: 0.05, spin: 1.2 }));
         setTimeout(() => opts.audio?.deal(), delay * 1000);
       }
     await Promise.all(jobs);
+    if (!cards || !chips) return; // disposed while animating (restart / unmount)
     // rivals glance at their cards
     order.forEach((i, j) => {
       if (i === 0) return;
@@ -607,20 +633,24 @@ export function createWorld(container, opts = {}) {
         cards.move(key, seat === 0 ? -1 : -1, dst, { dur: D(0.45), delay: D(delay + k * 0.05), arc: 0.03 });
       }
       await sleep(D(600));
+      if (!cards || !chips) return; // disposed while animating (restart / unmount)
       return;
     }
     if (put > 0) {
       if (c) {
         c.seat.chips();
         await sleep(D(550));
+        if (!cards || !chips) return; // disposed while animating (restart / unmount)
       }
       opts.audio?.chips(Math.min(6, 1 + Math.round(Math.log10(put + 1))));
       await chips.transfer(`s${seat}`, `b${seat}`, put, { dur: D(0.45) });
+      if (!cards || !chips) return; // disposed while animating (restart / unmount)
       if (act.type === "allin" && c) setTimeout(() => c.seat.lookAt(cam.pos.clone(), 1.5), 200);
     } else if (act.type === "check") {
       c?.seat.check();
       opts.audio?.knock();
       await sleep(D(420));
+      if (!cards || !chips) return; // disposed while animating (restart / unmount)
     }
   }
 
@@ -632,6 +662,7 @@ export function createWorld(container, opts = {}) {
     if (next.lastReturned && next.lastReturned.amount > 0) {
       const { seat, amount } = next.lastReturned;
       await chips.transfer(`b${seat}`, `s${seat}`, amount, { dur: D(0.35) });
+      if (!cards || !chips) return; // disposed while animating (restart / unmount)
     }
     const jobs = [];
     for (let i = 0; i < n; i++) {
@@ -641,6 +672,7 @@ export function createWorld(container, opts = {}) {
     if (jobs.length) {
       opts.audio?.sweep();
       await Promise.all(jobs);
+      if (!cards || !chips) return; // disposed while animating (restart / unmount)
     }
     // board cards
     const from = dealFrom();
@@ -648,6 +680,7 @@ export function createWorld(container, opts = {}) {
     if (newCards.length) {
       opts.audio?.burn();
       await sleep(D(220));
+      if (!cards || !chips) return; // disposed while animating (restart / unmount)
       const base = prev.board.length;
       const js = newCards.map((c, k) => {
         const idx = base + k;
@@ -658,7 +691,9 @@ export function createWorld(container, opts = {}) {
         });
       });
       await Promise.all(js);
+      if (!cards || !chips) return; // disposed while animating (restart / unmount)
       await sleep(D(120));
+      if (!cards || !chips) return; // disposed while animating (restart / unmount)
       await Promise.all(newCards.map((_, k) => cards.flip(boardKey(base + k), true, { dur: D(0.32), delay: D(k * 0.08) })));
       opts.audio?.flip();
     }
@@ -669,11 +704,11 @@ export function createWorld(container, opts = {}) {
     if (!cards) return;
     const js = [];
     s.players.forEach((p, i) => {
-      if (i === 0 || !p.revealed || !p.inHand || p.folded) return;
+      if (!p.revealed || !p.inHand || p.folded) return;
       for (let k = 0; k < 2; k++) {
         const key = holeKey(i, k);
         const c = cards.active.get(key);
-        if (!c) continue;
+        if (!c || c.pose?.up) continue;
         cards.setFace(c, p.hole[k]);
         // turned over and slid slightly toward the centre for everyone to read
         const pose = holePose(i, k, true);
@@ -695,6 +730,7 @@ export function createWorld(container, opts = {}) {
       if (amt > 0) chips.transfer(`b${i}`, "pot", amt, { dur: D(0.4) });
     }
     await sleep(D(450));
+    if (!cards || !chips) return; // disposed while animating (restart / unmount)
     if (highlight && res.showdown) {
       const best = new Set();
       for (const w of res.winners) for (const c of res.hands[w]?.best || []) best.add(c);
@@ -709,6 +745,7 @@ export function createWorld(container, opts = {}) {
     setTimeout(() => opts.audio?.rake(), D(600));
     for (const w of res.winners) cowboys[w]?.seat.win(res.awards[w] > 0 && s.players[w].stack > (s.players[w].startStack || 0) * 1.5);
     await Promise.all(jobs);
+    if (!cards || !chips) return; // disposed while animating (restart / unmount)
     chips.set("pot", 0);
     s.players.forEach((p, i) => chips.set(`s${i}`, p.stack));
   }
@@ -753,37 +790,55 @@ export function createWorld(container, opts = {}) {
     Object.assign(hudEls, els);
   }
   const tmp = V();
-  function project(p) {
+  const _hp = { x: 0, y: 0, vis: false };
+  const _hv = V();
+  function project(p, out = {}) {
     tmp.copy(p).project(camera);
-    return { x: (tmp.x * 0.5 + 0.5) * W, y: (-tmp.y * 0.5 + 0.5) * H, vis: tmp.z < 1 && tmp.x > -1.2 && tmp.x < 1.2 };
+    out.x = (tmp.x * 0.5 + 0.5) * W;
+    out.y = (-tmp.y * 0.5 + 0.5) * H;
+    out.vis = tmp.z < 1 && tmp.x > -1.2 && tmp.x < 1.2;
+    return out;
+  }
+  /** Write a translate / visibility only when it changed (no style churn per frame). */
+  function place(el, p, show) {
+    const t = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+    if (el._wt !== t) {
+      el.style.transform = t;
+      el._wt = t;
+    }
+    const v = show ? "visible" : "hidden";
+    if (el._wv !== v) {
+      el.style.visibility = v;
+      el._wv = v;
+    }
   }
   function updateHud() {
     for (let i = 0; i < hudEls.seats.length; i++) {
       const el = hudEls.seats[i];
       if (!el) continue;
-      let p;
-      if (i === 0) p = { x: W * 0.5, y: H, vis: false };
-      else if (cowboys[i] && anchors[i]) {
+      const p = _hp;
+      if (i === 0) {
+        p.x = W * 0.5;
+        p.y = H;
+        p.vis = false;
+      } else if (cowboys[i] && anchors[i]) {
         // on the rail in front of the rival: never over a face, always near their chips
-        p = project(anchors[i].plate);
+        project(anchors[i].plate, p);
         p.x = Math.min(W - 80, Math.max(80, p.x));
         p.y = Math.min(H * 0.7, Math.max(H * 0.2, p.y));
       } else continue;
-      el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
-      el.style.visibility = p.vis && (cam.mode === "seat" || cam.mode === "showdown") ? "visible" : "hidden";
+      place(el, p, p.vis && (cam.mode === "seat" || cam.mode === "showdown"));
     }
     if (hudEls.pot) {
-      const p = project(POT_POS.clone().add(V(0, 0.09, 0)));
-      hudEls.pot.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
-      hudEls.pot.style.visibility = p.vis && (cam.mode === "seat" || cam.mode === "showdown") ? "visible" : "hidden";
+      const p = project(_hv.copy(POT_POS).setY(POT_POS.y + 0.09), _hp);
+      place(hudEls.pot, p, p.vis && (cam.mode === "seat" || cam.mode === "showdown"));
     }
     if (hudEls.bets) {
       for (let i = 0; i < hudEls.bets.length; i++) {
         const el = hudEls.bets[i];
         if (!el || !anchors[i]) continue;
-        const p = project(anchors[i].bet.clone().add(V(0, 0.06, 0)));
-        el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
-        el.style.visibility = p.vis && (cam.mode === "seat" || cam.mode === "showdown") ? "visible" : "hidden";
+        const p = project(_hv.copy(anchors[i].bet).setY(anchors[i].bet.y + 0.06), _hp);
+        place(el, p, p.vis && (cam.mode === "seat" || cam.mode === "showdown"));
       }
     }
   }
@@ -795,8 +850,11 @@ export function createWorld(container, opts = {}) {
   let lastDraw = 0;
   let simT = 0;
   const lookTargets = [];
+  const _t = V();
+  const _look = V();
   function step(dt) {
     simT += dt;
+    frameNo++;
     // camera
     if (cam.t < 1) {
       cam.t = Math.min(1, cam.t + dt / cam.dur);
@@ -808,15 +866,15 @@ export function createWorld(container, opts = {}) {
     if (cam.mode === "menu") {
       cam.orbit += dt * 0.035;
       const r = 3.4;
-      const target = V(Math.sin(cam.orbit) * r, 1.75 + Math.sin(simT * 0.2) * 0.08, Math.cos(cam.orbit) * r * 0.9 + 0.6);
-      cam.pos.lerp(target, Math.min(1, dt * 1.5));
-      cam.look.lerp(V(0, 0.95, -1.0), Math.min(1, dt * 1.5));
+      _t.set(Math.sin(cam.orbit) * r, 1.75 + Math.sin(simT * 0.2) * 0.08, Math.cos(cam.orbit) * r * 0.9 + 0.6);
+      cam.pos.lerp(_t, Math.min(1, dt * 1.5));
+      cam.look.lerp(_t.set(0, 0.95, -1.0), Math.min(1, dt * 1.5));
       cam.fov += (48 - cam.fov) * Math.min(1, dt);
     } else if (cam.mode === "orbit") {
       cam.orbit += dt * 0.12;
       const r = 2.25;
-      cam.pos.lerp(V(Math.sin(cam.orbit) * r, 1.55, Math.cos(cam.orbit) * r), Math.min(1, dt * 1.2));
-      cam.look.lerp(V(0, 0.95, 0), Math.min(1, dt * 1.5));
+      cam.pos.lerp(_t.set(Math.sin(cam.orbit) * r, 1.55, Math.cos(cam.orbit) * r), Math.min(1, dt * 1.2));
+      cam.look.lerp(_t.set(0, 0.95, 0), Math.min(1, dt * 1.5));
       cam.fov += (44 - cam.fov) * Math.min(1, dt);
     }
     // gentle look-around + breathing in the seat
@@ -828,8 +886,11 @@ export function createWorld(container, opts = {}) {
       camera.position.y += Math.sin(simT * 1.4) * 0.004 * motion;
       camera.position.x += Math.sin(simT * 0.37) * 0.006 * motion;
     }
-    const look = cam.look.clone();
-    if (cam.mode === "seat" || cam.mode === "showdown") look.add(V(cam.px * 0.55, cam.py * 0.25, 0));
+    const look = _look.copy(cam.look);
+    if (cam.mode === "seat" || cam.mode === "showdown") {
+      look.x += cam.px * 0.55;
+      look.y += cam.py * 0.25;
+    }
     camera.lookAt(look);
     if (Math.abs(camera.fov - cam.fov) > 0.01) {
       camera.fov = cam.fov;
@@ -846,9 +907,19 @@ export function createWorld(container, opts = {}) {
         if (i !== turnSeat || Math.random() < 0.01) c.seat.lookTarget = null;
         c.update(dt, { lookTargets, idle: true, fidget: ARCHETYPES[c.rival.archetype]?.fidget ?? 0.6 });
       }
-      for (const c of extras) {
-        if (!c.lt) c.lt = [S.room ? V(0, 1.1, 0) : V(), V(Math.random() * 4 - 2, 1.2, Math.random() * 4 - 2)];
-        c.update(dt, { lookTargets: c.lt, idle: true, fidget: 1.2 });
+      // background patrons / bartender: small, far, slow — animate at half rate (dt accumulated)
+      for (let i = 0; i < extras.length; i++) {
+        const c = extras[i];
+        if (!c.lt) {
+          c.lt = [S.room ? V(0, 1.1, 0) : V(), V(Math.random() * 4 - 2, 1.2, Math.random() * 4 - 2)];
+          c.ctx = { lookTargets: c.lt, idle: true, fidget: 1.2 };
+          c.acc = 0;
+        }
+        c.acc += dt;
+        if ((frameNo + i) % 2 === 0) {
+          c.update(c.acc, c.ctx);
+          c.acc = 0;
+        }
       }
     }
     cards?.update(dt);
@@ -871,6 +942,7 @@ export function createWorld(container, opts = {}) {
     }
   }
   function render() {
+    scheduleShadows();
     if (Q.post) composer.render();
     else renderer.render(scene, camera);
     updateHud();
@@ -884,9 +956,9 @@ export function createWorld(container, opts = {}) {
     // slow machines: animations keep (almost) real time instead of turning into slow motion
     const dt = Math.min(opts.maxDt || 0.1, clock.getDelta());
     if (autoQuality && S && document.visibilityState === "visible") {
-      if (ft > 42) slow++;
+      if (ft > 26) slow++;
       else slow = Math.max(0, slow - 0.5);
-      if (slow > 50 && qualityName !== "low") {
+      if (slow > 45 && qualityName !== "low") {
         slow = 0;
         setQualityInternal(qualityName === "high" ? "medium" : "low");
         opts.onQuality?.(qualityName);

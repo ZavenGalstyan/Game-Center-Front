@@ -5,15 +5,19 @@
  * with world-scaled UVs (facade tiles repeat by metres, so a 100 m tower and
  * a 20 m shop share a texture without stretching) and a per-vertex tint;
  * roofs and cornices are one mesh each; every repeated prop (street lights,
- * traffic lights, trees, cars, containers, roof units, tanks, benches,
- * pedestrians, moving traffic) is an InstancedMesh.
+ * traffic lights, trees, containers, roof units, tanks, benches) is an
+ * InstancedMesh. Parked cars + moving traffic are detailed procedural
+ * vehicles (vehicles.js, instanced per body type); pedestrians are skinned
+ * sculpted people with walk / idle cycles (pedestrians.js).
  *
- * update(t, dt, hero) animates traffic (cars brake for the hero), walking
- * pedestrians, blinking antenna beacons and water.
+ * update(t, dt, hero, camera) animates traffic (cars brake for the hero),
+ * walking pedestrians, blinking antenna beacons and water.
  */
 import * as THREE from "three";
 import { facade, roof as roofTex, ground as groundTex, billboard, neon, containerTex, waterNormal, TILE_W, TILE_H, SKIN_IDS } from "./textures.js";
 import { PITCH } from "../engine/city.js";
+import { createFleet } from "./vehicles.js";
+import { createPedestrians } from "./pedestrians.js";
 
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
@@ -261,14 +265,7 @@ export function buildCityMesh(C, D, { shadows, envMap, quality, arena = null }) 
   inst(new THREE.BoxGeometry(1.8, 0.12, 0.55), new THREE.MeshStandardMaterial({ color: "#8a5a35", roughness: 0.8 }), P.benches, (b) => M(b.x, 0.48, b.z, b.r));
   inst(new THREE.BoxGeometry(1.8, 0.5, 0.08), new THREE.MeshStandardMaterial({ color: "#8a5a35", roughness: 0.8 }), P.benches, (b) => M(b.x - Math.sin(b.r) * 0.25, 0.75, b.z - Math.cos(b.r) * 0.25, b.r));
 
-  // parked cars (colliders): body + cabin + wheels
-  const carCol = (c) => _c.setHSL(c.tint, 0.65, 0.42 + (c.tint > 0.5 ? 0.08 : 0));
-  const carPaint = new THREE.MeshPhysicalMaterial({ roughness: 0.25, metalness: 0.5, clearcoat: 1, clearcoatRoughness: 0.15, envMap, envMapIntensity: 0.8 });
-  inst(new THREE.BoxGeometry(1.9, 0.75, 4.3), carPaint, P.cars, (c) => M((c.x0 + c.x1) / 2, 0.62, (c.z0 + c.z1) / 2), { cast: true, color: carCol });
-  inst(new THREE.BoxGeometry(1.7, 0.6, 2.2), new THREE.MeshStandardMaterial({ color: "#1b2532", roughness: 0.1, metalness: 0.6, envMap, envMapIntensity: 1 }), P.cars, (c) => M((c.x0 + c.x1) / 2, 1.27, (c.z0 + c.z1) / 2 - 0.2), { cast: true });
-  const wheels = [];
-  for (const c of P.cars) for (const [dx, dz] of [[-0.9, -1.4], [0.9, -1.4], [-0.9, 1.4], [0.9, 1.4]]) wheels.push({ x: (c.x0 + c.x1) / 2 + dx, z: (c.z0 + c.z1) / 2 + dz });
-  inst(new THREE.CylinderGeometry(0.36, 0.36, 0.26, 12), new THREE.MeshStandardMaterial({ color: "#111", roughness: 0.8 }), wheels, (w) => M(w.x, 0.36, w.z, 0, 1, 1, 1, 0, Math.PI / 2));
+  // parked cars (colliders): drawn with the traffic fleet below
 
   // containers
   const ct = containerTex();
@@ -431,26 +428,24 @@ export function buildCityMesh(C, D, { shadows, envMap, quality, arena = null }) 
   const nCars = quality === "low" ? 14 : 26;
   for (let i = 0; i < nCars && lanes.length; i++) {
     const L = lanes[Math.floor(R() * lanes.length)];
-    cars.push({ L, u: (R() - 0.5) * C.half * 2, sp: 9 + R() * 6, v: 0, tint: R(), kind: R() < 0.15 ? "bus" : R() < 0.3 ? "taxi" : "car" });
+    // same random draws as ever (routes / speeds unchanged); the old "bus"
+    // slot is now a van and plain cars split into sedans and SUVs
+    const c = { L, u: (R() - 0.5) * C.half * 2, sp: 9 + R() * 6, v: 0, tint: R(), kind: R() < 0.15 ? "van" : R() < 0.3 ? "taxi" : "car", pitch: 0 };
+    if (c.kind === "car") c.kind = c.tint < 0.32 ? "suv" : "sedan";
+    cars.push(c);
   }
-  const trafficBody = new THREE.InstancedMesh(own(new THREE.BoxGeometry(1.9, 0.8, 4.4)), own(new THREE.MeshPhysicalMaterial({ roughness: 0.25, metalness: 0.5, clearcoat: 1, envMap, envMapIntensity: 0.8 })), Math.max(1, cars.length));
-  const trafficCab = new THREE.InstancedMesh(own(new THREE.BoxGeometry(1.7, 0.6, 2.2)), own(new THREE.MeshStandardMaterial({ color: "#16202c", roughness: 0.1, metalness: 0.6, envMap })), Math.max(1, cars.length));
-  const trafficLight = new THREE.InstancedMesh(own(new THREE.BoxGeometry(1.6, 0.18, 0.06)), own(new THREE.MeshBasicMaterial({ color: night ? "#fff2c0" : "#e8e8e8", toneMapped: false })), Math.max(1, cars.length));
-  trafficBody.castShadow = shadows;
-  cars.forEach((c, i) => trafficBody.setColorAt(i, c.kind === "taxi" ? _c.set("#f2c218") : c.kind === "bus" ? _c.set("#2f7fd0") : _c.setHSL(c.tint, 0.6, 0.45)));
-  if (trafficBody.instanceColor) trafficBody.instanceColor.needsUpdate = true;
-  group.add(trafficBody, trafficCab, trafficLight);
+  // parked cars sit inside their 2 × 4.4 m colliders, nudged toward the kerb
+  // side so passing traffic clears their mirrors
+  const parked = P.cars.map((c) => ({ kind: c.tint > 0.84 ? "taxi" : "sedan", tint: c.tint / 0.84, x: (c.x0 + c.x1) / 2 + 0.2, z: (c.z0 + c.z1) / 2, scale: 0.94 }));
+  const fleet = createFleet([...parked, ...cars], { shadows, envMap, night });
+  group.add(fleet.group);
+  for (const c of parked) fleet.place(c, c.x, c.z, 0);
 
-  const peds = P.pedestrians;
-  const pedBody = new THREE.InstancedMesh(own(new THREE.CapsuleGeometry(0.22, 0.9, 3, 8)), own(new THREE.MeshStandardMaterial({ roughness: 0.8 })), Math.max(1, peds.length));
-  const pedHead = new THREE.InstancedMesh(own(new THREE.SphereGeometry(0.15, 10, 8)), own(new THREE.MeshStandardMaterial({ color: "#d9a882", roughness: 0.7 })), Math.max(1, peds.length));
-  peds.forEach((p, i) => pedBody.setColorAt(i, _c.setHSL(p.tint, 0.45, 0.45)));
-  if (pedBody.instanceColor) pedBody.instanceColor.needsUpdate = true;
-  pedBody.castShadow = shadows;
-  group.add(pedBody, pedHead);
+  const peds = createPedestrians(P.pedestrians, { shadows, night });
+  group.add(peds.group);
 
   const half = C.half + 30;
-  function update(t, dt, hero) {
+  function update(t, dt, hero, camera) {
     // traffic: drive along the lane, wrap around, brake for the hero on the street
     cars.forEach((c, i) => {
       const L = c.L;
@@ -462,48 +457,22 @@ export function buildCityMesh(C, D, { shadows, envMap, quality, arena = null }) 
         const side = Math.abs(L.ax === "z" ? hero.x - cx : hero.z - cz);
         if (side < 2.2 && ahead > 0 && ahead < 10) want = 0;
       }
+      const v0 = c.v;
       c.v += (want - c.v) * Math.min(1, dt * (want < c.v ? 4 : 1));
       c.u += L.dir * c.v * dt;
       if (c.u > half) c.u = -half;
       if (c.u < -half) c.u = half;
       const ry = L.ax === "z" ? (L.dir > 0 ? 0 : Math.PI) : L.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-      const len = c.kind === "bus" ? 2.4 : 1;
-      M(cx, 0.65 * (c.kind === "bus" ? 1.8 : 1), cz, ry, 1.05, c.kind === "bus" ? 2.6 : 1, len);
-      trafficBody.setMatrixAt(i, _m);
-      M(cx, c.kind === "bus" ? 2.2 : 1.3, cz, ry, 1, c.kind === "bus" ? 1.4 : 1, c.kind === "bus" ? 4.4 : 1);
-      trafficCab.setMatrixAt(i, _m);
-      const fx = Math.sin(ry);
-      const fz = Math.cos(ry);
-      M(cx + fx * 2.22 * len, 0.75, cz + fz * 2.22 * len, ry);
-      trafficLight.setMatrixAt(i, _m);
+      // braking dips the nose, pulling away squats the tail (smoothed)
+      const acc = dt > 0 ? (c.v - v0) / dt : 0;
+      c.pitch += (Math.max(-0.035, Math.min(0.035, -acc * 0.006)) - c.pitch) * Math.min(1, dt * 6);
+      // the kerb-side northbound lane is drawn a little toward the centre line
+      // so it never brushes the parked cars (its route data is unchanged)
+      fleet.place(c, L.ax === "z" && L.dir > 0 ? cx - 0.3 : cx, cz, ry, c.pitch, c.v * dt, 0);
     });
-    trafficBody.instanceMatrix.needsUpdate = true;
-    trafficCab.instanceMatrix.needsUpdate = true;
-    trafficLight.instanceMatrix.needsUpdate = true;
+    fleet.commit(camera);
     // pedestrians walk loops around their block on the sidewalk
-    peds.forEach((p, i) => {
-      const b = p.block;
-      const w = b.x1 - b.x0 + 3;
-      const d = b.z1 - b.z0 + 3;
-      const per = 2 * (w + d);
-      p.u = (p.u + (p.speed * dt) / per) % 1;
-      let s = p.u * per;
-      let x;
-      let z;
-      let ry;
-      if (s < w) (x = b.x0 - 1.5 + s), (z = b.z0 - 1.5), (ry = Math.PI / 2);
-      else if ((s -= w) < d) (x = b.x1 + 1.5), (z = b.z0 - 1.5 + s), (ry = 0);
-      else if ((s -= d) < w) (x = b.x1 + 1.5 - s), (z = b.z1 + 1.5), (ry = -Math.PI / 2);
-      else (s -= w), (x = b.x0 - 1.5), (z = b.z1 + 1.5 - s), (ry = Math.PI);
-      const bob = Math.abs(Math.sin(t * 7 + i)) * 0.05;
-      // scatter from the hero's fights
-      M(x, 0.68 + bob, z, ry, 1, 1, 1, 0, Math.sin(t * 7 + i) * 0.05);
-      pedBody.setMatrixAt(i, _m);
-      M(x, 1.42 + bob, z, ry);
-      pedHead.setMatrixAt(i, _m);
-    });
-    pedBody.instanceMatrix.needsUpdate = true;
-    pedHead.instanceMatrix.needsUpdate = true;
+    peds.update(t, dt, camera ? camera.position : hero);
     // beacons blink, traffic lights cycle
     if (beacons) beacons.visible = Math.sin(t * 3) > 0;
     if (tlLamp) {
@@ -516,6 +485,8 @@ export function buildCityMesh(C, D, { shadows, envMap, quality, arena = null }) 
   }
 
   function dispose() {
+    fleet.dispose();
+    peds.dispose();
     for (const d of disposables) d.dispose && d.dispose();
     group.traverse((o) => {
       if (o.isInstancedMesh) o.dispose();

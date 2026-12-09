@@ -59,54 +59,91 @@ function wheels(A, t) {
   const axleR = -t.L * 0.32;
   for (const sx of [-1, 1]) {
     for (const az of [axleF, axleR]) {
-      A.dark.add(
-        "cyl8",
-        [sx * (t.W / 2 - 0.08), t.wr, az],
-        [t.wr * 2, t.W * 0.15, t.wr * 2],
-        TYRE,
-        [0, 0, Math.PI / 2],
-      );
+      wheel(A, t, sx, az);
     }
   }
 }
 
+/** Tyre, silver rim face and a dark arch cut-out behind it. */
+function wheel(A, t, sx, az) {
+  const x = sx * (t.W / 2 - 0.08);
+  const lat = [0, 0, Math.PI / 2];
+  A.dark.add("cyl12", [x, t.wr, az], [t.wr * 2, t.W * 0.15, t.wr * 2], TYRE, lat);
+  A.glass.add("cyl12", [x + sx * t.W * 0.07, t.wr, az], [t.wr * 1.18, 0.02, t.wr * 1.18], [0.5, 0.52, 0.55], lat);
+  A.dark.add("cyl12", [sx * (t.W / 2 - 0.03), t.wr, az], [t.wr * 2.45, 0.1, t.wr * 2.45], [0.35, 0.35, 0.35], lat);
+}
+
+const smooth = (u) => u * u * (3 - 2 * u);
+const clamp01 = (u) => Math.max(0, Math.min(1, u));
+
 function drawCar(A, t) {
   const floor = t.wr * 0.62;
-  const bodyY = floor + t.H / 2;
   const top = floor + t.H;
   const [cs, ce] = t.cabin;
   const cabinH = t.H * (t.H > 1.3 ? 0.62 : 0.72);
   const cabinW = t.W * (t.H > 1.3 ? 0.98 : 0.92);
+  const van = t.H > 1.3;
+  const nose = t.L / 2;
+  const tail = -t.L / 2;
 
-  A.paint.add("box", [0, bodyY, 0], [t.W, t.H, t.L], WHITE);
-  A.paint.add("box", [0, top + cabinH / 2, (cs + ce) / 2], [cabinW, cabinH, ce - cs], [0.94, 0.94, 0.94]);
-  A.paint.add("box", [0, top + cabinH - 0.03, (cs + ce) / 2], [cabinW * 0.96, 0.07, (ce - cs) * 0.96], [1.06, 1.06, 1.06]);
+  // rounded hull; vans keep a tall full-height body
+  const hullZ = [0, 0.02, 0.06, 0.16, 0.35, 0.5, 0.7, 0.86, 0.94, 0.98, 1];
+  const hull = hullZ.map((u) => {
+    const z = tail + t.L * u;
+    const edge = Math.max(0, 1 - u / 0.1, 1 - (1 - u) / 0.1);
+    const fT = clamp01((z - ce) / Math.max(0.01, nose - ce));
+    const rT = clamp01((cs - z) / Math.max(0.01, cs - tail));
+    const drop = van ? 0.18 * fT ** 1.4 : 0.14 * fT ** 1.3 + 0.1 * rT ** 1.3;
+    return {
+      z,
+      y0: floor + 0.1 * edge,
+      y1: top - drop - 0.07 * edge ** 2,
+      hw: (t.W / 2) * (1 - 0.17 * edge ** 1.5),
+    };
+  });
+  A.paint.loft(hull, (v) => [0.8 + 0.2 * (v + 1) * 0.5, 0.8 + 0.2 * (v + 1) * 0.5, 0.8 + 0.2 * (v + 1) * 0.5], { n: van ? 5 : 4, seg: 14 });
 
-  A.glass.add("box", [0, top + cabinH * 0.55, ce - 0.03], [cabinW * 0.9, cabinH * 0.82, 0.05], GLASS, [-0.3, 0, 0]);
-  A.glass.add("box", [0, top + cabinH * 0.55, cs + 0.03], [cabinW * 0.88, cabinH * 0.76, 0.05], GLASS, [0.28, 0, 0]);
+  // glasshouse: smooth ramp front and back, glass flanks
+  const rakeF = Math.atan2(Math.min(0.5, (ce - cs) * 0.3), cabinH);
+  const rakeR = Math.atan2(Math.min(0.34, (ce - cs) * 0.34), cabinH);
+  const zr1 = cs + Math.tan(rakeR) * cabinH;
+  const zf1 = ce - Math.tan(rakeF) * cabinH;
+  const secs = [];
+  for (let i = 0; i <= 8; i++) {
+    const z = cs + ((ce - cs) * i) / 8;
+    const p = smooth(clamp01(Math.min((z - cs) / Math.max(0.05, zr1 - cs), (ce - z) / Math.max(0.05, ce - zf1))));
+    secs.push({ z, y0: top - 0.05, y1: top - 0.05 + (cabinH + 0.05) * p, hw: (cabinW / 2) * (0.84 + 0.1 * p) });
+  }
+  A.glass.loft(secs, GLASS, { n: van ? 5 : 3.4, seg: 12 });
+  A.paint.loft(
+    [
+      { z: zr1 + 0.04, y0: top + cabinH - 0.05, y1: top + cabinH + 0.012, hw: (cabinW / 2) * 0.82 },
+      { z: (zr1 + zf1) / 2, y0: top + cabinH - 0.05, y1: top + cabinH + 0.02, hw: (cabinW / 2) * 0.9 },
+      { z: zf1 - 0.04, y0: top + cabinH - 0.05, y1: top + cabinH + 0.012, hw: (cabinW / 2) * 0.82 },
+    ],
+    [1.06, 1.06, 1.06],
+    { n: 4, seg: 10 },
+  );
   for (const sx of [-1, 1]) {
-    A.glass.add(
-      "box",
-      [sx * (cabinW / 2 - 0.01), top + cabinH * 0.56, (cs + ce) / 2],
-      [0.05, cabinH * 0.6, (ce - cs) * 0.78],
-      GLASS,
-    );
+    A.dark.add("box", [sx * (cabinW / 2 + 0.07), top + 0.06, ce - 0.15], [0.12, 0.035, 0.035], DARK); // mirror stalk
+    A.paint.add("sphere", [sx * (cabinW / 2 + 0.16), top + 0.09, ce - 0.17], [0.09, 0.1, 0.17], [0.9, 0.9, 0.9]);
   }
 
-  A.dark.add("box", [0, floor + 0.06, 0], [t.W * 1.01, 0.14, t.L * 0.85], [0.8, 0.8, 0.8]);
-  A.dark.add("box", [0, floor + 0.26, t.L / 2 - 0.05], [t.W * 0.97, 0.3, 0.18], DARK);
-  A.dark.add("box", [0, floor + 0.26, -t.L / 2 + 0.05], [t.W * 0.97, 0.3, 0.18], DARK);
-  A.dark.add("box", [0, floor + 0.56, t.L / 2 - 0.03], [t.W * 0.44, 0.2, 0.1], shade(DARK, 1.3));
+  // bumpers, grille, sill
+  A.dark.add("box", [0, floor + 0.06, 0], [t.W * 0.98, 0.14, t.L * 0.8], [0.8, 0.8, 0.8]);
+  A.dark.loft([{ z: nose - 0.26, y0: floor + 0.1, y1: floor + 0.4, hw: t.W * 0.49 }, { z: nose, y0: floor + 0.12, y1: floor + 0.38, hw: t.W * 0.42 }], DARK, { n: 3, seg: 10 });
+  A.dark.loft([{ z: tail, y0: floor + 0.12, y1: floor + 0.38, hw: t.W * 0.42 }, { z: tail + 0.26, y0: floor + 0.1, y1: floor + 0.4, hw: t.W * 0.49 }], DARK, { n: 3, seg: 10 });
+  A.dark.add("box", [0, floor + 0.6, nose - 0.06], [t.W * 0.44, 0.2, 0.08], shade(DARK, 1.3));
 
   for (const sx of [-1, 1]) {
-    A.lights.add("box", [sx * t.W * 0.32, floor + 0.62, t.L / 2 - 0.01], [t.W * 0.22, 0.14, 0.08], rgb("#fff2d6"));
-    A.lights.add("box", [sx * t.W * 0.32, floor + 0.66, -t.L / 2 + 0.01], [t.W * 0.2, 0.15, 0.08], rgb("#d63a2a"));
+    A.lights.add("sphere", [sx * t.W * 0.33, floor + 0.64, nose - 0.08], [t.W * 0.22, 0.14, 0.14], rgb("#fff2d6"));
+    A.lights.add("sphere", [sx * t.W * 0.35, floor + 0.68, tail + 0.07], [t.W * 0.22, 0.15, 0.14], rgb("#d63a2a"));
   }
 
   if (t.taxi) {
-    A.lights.add("box", [0, top + cabinH + 0.14, (cs + ce) / 2], [0.62, 0.2, 0.24], rgb("#ffd24a"));
+    A.lights.add("box", [0, top + cabinH + 0.12, (cs + ce) / 2], [0.62, 0.18, 0.24], rgb("#ffd24a"));
     for (const sx of [-1, 1]) {
-      A.dark.add("box", [sx * (t.W / 2 + 0.01), top - 0.26, 0], [0.02, 0.26, t.L * 0.42], [1.4, 1.4, 1.4]);
+      A.dark.add("box", [sx * (t.W / 2 + 0.005), top - 0.3, 0], [0.02, 0.24, t.L * 0.42], [1.4, 1.4, 1.4]);
     }
   }
   wheels(A, t);
@@ -121,7 +158,7 @@ function drawTruck(A, t) {
   // chassis
   A.dark.add("box", [0, floor + 0.22, 0], [t.W * 0.86, 0.3, t.L * 0.95], DARK);
   // cab
-  A.paint.add("box", [0, floor + 0.3 + cabH / 2, (cs + ce) / 2], [t.W, cabH, ce - cs], WHITE);
+  A.paint.loft([{ z: cs, y0: floor + 0.3, y1: floor + 0.3 + cabH, hw: t.W * 0.5 }, { z: (cs + ce) / 2 + 0.3, y0: floor + 0.3, y1: floor + 0.3 + cabH, hw: t.W * 0.5 }, { z: ce - 0.1, y0: floor + 0.3, y1: floor + 0.3 + cabH * 0.93, hw: t.W * 0.48 }, { z: ce, y0: floor + 0.34, y1: floor + 0.3 + cabH * 0.8, hw: t.W * 0.44 }], WHITE, { n: 5, seg: 12 });
   A.glass.add("box", [0, floor + 1.55, ce - 0.04], [t.W * 0.88, 0.85, 0.06], GLASS, [-0.12, 0, 0]);
   for (const sx of [-1, 1]) {
     A.glass.add("box", [sx * (t.W / 2 - 0.02), floor + 1.5, (cs + ce) / 2], [0.05, 0.7, (ce - cs) * 0.55], GLASS);
@@ -129,7 +166,7 @@ function drawTruck(A, t) {
   }
   // box body
   const boxZ = (-t.L / 2 + cs) / 2;
-  A.paint.add("box", [0, floor + 0.5 + boxH / 2, boxZ], [t.W * 1.02, boxH, cs + t.L / 2 - 0.2], [1.05, 1.05, 1.05]);
+  A.paint.loft([{ z: boxZ - (cs + t.L / 2 - 0.2) / 2, y0: floor + 0.5, y1: floor + 0.5 + boxH, hw: t.W * 0.5 }, { z: boxZ + (cs + t.L / 2 - 0.2) / 2, y0: floor + 0.5, y1: floor + 0.5 + boxH, hw: t.W * 0.5 }], [1.05, 1.05, 1.05], { n: 8, seg: 12 });
   A.dark.add("box", [0, floor + 0.5 + boxH - 0.06, boxZ], [t.W * 1.05, 0.12, cs + t.L / 2 - 0.15], [0.85, 0.85, 0.85]);
   A.dark.add("box", [0, floor + 0.5 + boxH / 2, -t.L / 2 + 0.06], [t.W * 0.92, boxH * 0.86, 0.1], [0.75, 0.75, 0.75]);
   A.dark.add("box", [0, floor + 0.42, t.L / 2 - 0.06], [t.W * 0.94, 0.4, 0.2], DARK);
@@ -141,15 +178,7 @@ function drawTruck(A, t) {
   }
   wheels(A, t);
   // second rear axle
-  for (const sx of [-1, 1]) {
-    A.dark.add(
-      "cyl8",
-      [sx * (t.W / 2 - 0.1), t.wr, -t.L * 0.32 + 1.1],
-      [t.wr * 2, t.W * 0.15, t.wr * 2],
-      TYRE,
-      [0, 0, Math.PI / 2],
-    );
-  }
+  for (const sx of [-1, 1]) wheel(A, t, sx, -t.L * 0.32 + 1.1);
 }
 
 /** Materials shared by every traffic InstancedMesh. */

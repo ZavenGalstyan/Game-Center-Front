@@ -96,10 +96,8 @@ float cwHeight(vec3 p, float k){
         "#include <map_fragment>",
         `#include <map_fragment>
 float cw = clamp(vCloth.a, 0.0, 1.0);
-float cwLow = cwF(vBind * 9.0);
-vec3 fab = vCloth.rgb * (0.82 + 0.3 * cwLow);
-// wear: lighter on edges of leather, dust on trousers low down
-if (vKind > 2.5) fab *= 0.85 + 0.35 * cwF(vBind * 40.0);
+vec3 fab = vCloth.rgb * 0.95;
+// dust on trousers low down (cheap: no per-fragment noise)
 if (vKind > 1.5 && vKind < 2.5) fab = mix(fab, vec3(0.55, 0.47, 0.38), smoothstep(0.55, 0.15, vBind.y) * 0.25);
 // open shirt collar (analytic, smooth edge)
 if (vBind.z > 0.0 && vKind < 0.5) { float w = max(0.0, (vBind.y - ${(L0.neckBase - 0.11).toFixed(4)}) / 0.11) * 0.042; cw *= smoothstep(w - 0.004, w + 0.004, abs(vBind.x)); }
@@ -112,7 +110,6 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.93, 0.9, 0.88
         "#include <roughnessmap_fragment>",
         `#include <roughnessmap_fragment>
 float cwR = vKind < 0.5 ? ${ROUGH[0].toFixed(2)} : vKind < 1.5 ? ${ROUGH[1].toFixed(2)} : vKind < 2.5 ? ${ROUGH[2].toFixed(2)} : ${ROUGH[3].toFixed(2)};
-if (vKind > 2.5) cwR -= 0.18 * cwF(vBind * 30.0);
 roughnessFactor = mix(roughnessFactor * (0.92 + uAge * 0.1), cwR, cw);
 `,
       )
@@ -122,15 +119,6 @@ roughnessFactor = mix(roughnessFactor * (0.92 + uAge * 0.1), cwR, cw);
         "#include <normal_fragment_maps>",
         `#include <normal_fragment_maps>
 normal = normalize(mix(normal, cwGeoN, cw * 0.9));
-{
-  float h = cwHeight(vBind, vKind) * cw * (vKind > 2.5 ? 0.0016 : 0.0009);
-  vec2 dH = vec2(dFdx(h), dFdy(h));
-  vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
-  vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
-  float det = dot(sx, r1) * faceDirection;
-  vec3 g = sign(det) * (dH.x * r1 + dH.y * r2);
-  normal = normalize(abs(det) * normal - g);
-}
 `,
       )
       .replace(
@@ -408,21 +396,9 @@ float fbF(vec3 p){ return 0.5 * fbN(p) + 0.25 * fbN(p * 2.07 + 3.1) + 0.125 * fb
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-diffuseColor.rgb *= 0.8 + 0.32 * fbF(vBind * 8.0);
+diffuseColor.rgb *= 0.95;
 ${mask ? `{ float ax = abs(vBind.x); float e = min(min(vBind.y - ${mask.hem.toFixed(4)}, ${mask.top.toFixed(4)} - vBind.y), vBind.z > 0.0 ? ax - (${mask.vMin.toFixed(4)} + max(0.0, (vBind.y - ${mask.vTop.toFixed(4)}) / ${(mask.top - mask.vTop).toFixed(4)}) * ${mask.vW.toFixed(4)}) : 1.0); diffuseColor.rgb *= 0.78 + 0.22 * smoothstep(0.0, 0.012, e); }` : ""}
 ${buttons ? `if (vBind.z > 0.0 && vBind.y > ${buttons[0].toFixed(3)} && vBind.y < ${buttons[1].toFixed(3)}) { float yb = fract((vBind.y - ${buttons[0].toFixed(3)}) / 0.042); float d = length(vec2(vBind.x - 0.012, (yb - 0.5) * 0.042)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.5, 0.3), smoothstep(0.0055, 0.0038, d)); diffuseColor.rgb *= 1.0 - 0.35 * smoothstep(0.004, 0.0, abs(vBind.x)); }` : ""}`,
-      )
-      .replace(
-        "#include <normal_fragment_maps>",
-        `#include <normal_fragment_maps>
-{
-  float h = (fbF(vBind * 160.0) * 0.6 + fbF(vBind * 18.0) * 0.9 + 0.35 * fbF(vec3(vBind.x * 6.0, vBind.y * 40.0, vBind.z * 6.0))) * 0.0011;
-  vec2 dH = vec2(dFdx(h), dFdy(h));
-  vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
-  vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
-  float det = dot(sx, r1) * faceDirection;
-  normal = normalize(abs(det) * normal - sign(det) * (dH.x * r1 + dH.y * r2));
-}`,
       )
       .replace(
         "#include <emissivemap_fragment>",
@@ -435,16 +411,16 @@ ${buttons ? `if (vBind.z > 0.0 && vBind.y > ${buttons[0].toFixed(3)} && vBind.y 
 
 /* =================================================================== accessories */
 function feltMaterial(U, color, rough = 0.95) {
-  return creatureMaterial({ color: new THREE.Color(color), roughness: rough, metalness: 0, envMapIntensity: 0.5 }, { bump: [160, 0.0012, 3], blotch: [0x000000, 9, 0.12], cavity: 0.15 }, U);
+  return new THREE.MeshStandardMaterial({ color: new THREE.Color(color), roughness: rough, metalness: 0, envMapIntensity: 0.5 });
 }
 function leatherMaterial(U, color) {
-  return creatureMaterial({ color: new THREE.Color(color), roughness: 0.55, metalness: 0, envMapIntensity: 0.7 }, { bump: [220, 0.0009, 3], wet: [14, 0.35], blotch: [0x000000, 12, 0.18] }, U);
+  return new THREE.MeshStandardMaterial({ color: new THREE.Color(color), roughness: 0.6, metalness: 0, envMapIntensity: 0.7 });
 }
 function metalMaterial(color, rough = 0.32) {
   return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 1, envMapIntensity: 1.1 });
 }
 function hairMaterial(U, color) {
-  return creatureMaterial({ color: new THREE.Color(color), roughness: 0.72, metalness: 0, envMapIntensity: 0.4 }, { bump: [900, 0.0006, 2] }, U);
+  return new THREE.MeshStandardMaterial({ color: new THREE.Color(color), roughness: 0.72, metalness: 0, envMapIntensity: 0.4 });
 }
 
 const HATS = {
@@ -1065,7 +1041,13 @@ class Seat {
 
     // restore bind pose for bones without tracks (prevents additive drift), then the clips
     for (const [bone, q] of this.rig.bindQ) bone.quaternion.copy(q);
-    this.mixer.update(dt);
+    // three's PropertyMixer only writes a bone when its blended value differs from the
+    // previous frame's. The Sit clip is constant, so after the reset above the legs and
+    // spine would stay in the bind pose (standing legs through the chair). Poison the
+    // stale accumulator slot so every driven property is written again this frame.
+    const m = this.mixer;
+    for (const acc of m._bindings) acc.buffer[m._accuIndex * acc.valueSize + acc.valueSize] = NaN;
+    m.update(dt);
     const B = this.rig.bones;
     // procedural: lean + breathing
     this.lean += (this.leanT - this.lean) * Math.min(1, dt * 2.5);

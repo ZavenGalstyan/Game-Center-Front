@@ -190,8 +190,11 @@ export function buildCityMesh(city, { shadows = true, quality = "high" } = {}) {
   {
     const SAND = col("#ecd9a6");
     const g = chunk(ISLAND.x0 + 150, 0, "ground");
-    // sandy shore all round, grass inland
-    g.box(ISLAND.x0 - 6, -0.6, ISLAND.z0 - 6, ISLAND.x1 + 6, 0.06, ISLAND.z1 + 6, SAND, null);
+    // sandy shore all round, kept just BELOW road level: the island asphalt,
+    // markings, causeway decks and car contact shadows all sit at y = 0 like the
+    // mainland — lifting the asphalt over the sand buried the markings and the
+    // shadow blobs a few cm under it (they z-fought near the camera)
+    g.box(ISLAND.x0 - 6, -0.6, ISLAND.z0 - 6, ISLAND.x1 + 6, -0.04, ISLAND.z1 + 6, SAND, null);
     const gx0 = ICOLS[0] - ROAD_HALF;
     const gx1 = ICOLS[ICOLS.length - 1] + ROAD_HALF;
     const gz0 = ROWS[0] - ROAD_HALF;
@@ -200,7 +203,7 @@ export function buildCityMesh(city, { shadows = true, quality = "high" } = {}) {
       for (let z = gz0; z < gz1; z += CHUNK / 2) {
         const x1 = Math.min(gx1, x + CHUNK / 2);
         const z1 = Math.min(gz1, z + CHUNK / 2);
-        chunk(x, z, "ground").quad([x, 0.065, z1], [x1, 0.065, z1], [x1, 0.065, z], [x, 0.065, z], ASPH, [[x / 6, z1 / 6], [x1 / 6, z1 / 6], [x1 / 6, z / 6], [x / 6, z / 6]]);
+        chunk(x, z, "ground").quad([x, 0, z1], [x1, 0, z1], [x1, 0, z], [x, 0, z], ASPH, [[x / 6, z1 / 6], [x1 / 6, z1 / 6], [x1 / 6, z / 6], [x / 6, z / 6]]);
       }
     }
     for (let i = 0; i < ICOLS.length - 1; i++) {
@@ -225,7 +228,7 @@ export function buildCityMesh(city, { shadows = true, quality = "high" } = {}) {
     for (const bz of BRIDGES) {
       const d = chunk(377, bz, "ground");
       d.box(WATER.east, -1.2, bz - ROAD_HALF - 1, ISLAND.x0, -0.02, bz + ROAD_HALF + 1, CONC, null);
-      d.box(WATER.east, -0.05, bz - ROAD_HALF, ISLAND.x0 + 0.5, 0, bz + ROAD_HALF, ASPH, null);
+      d.box(WATER.east, -0.05, bz - ROAD_HALF, gx0, 0, bz + ROAD_HALF, ASPH, null);
       for (const sd of [-1, 1]) {
         const zr = bz + sd * (ROAD_HALF + 0.6);
         d.box(WATER.east, 0, zr - 0.35, ISLAND.x0, 0.3, zr + 0.35, CONC, null);

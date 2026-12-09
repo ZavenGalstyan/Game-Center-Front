@@ -189,6 +189,17 @@ function cardGeometry() {
   return { face: track(face), back: track(back), edge: track(edge) };
 }
 
+const AXIS_X = V(1, 0, 0), AXIS_Y = V(0, 1, 0), AXIS_Z = V(0, 0, 1);
+const _p = V();
+const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qm = new THREE.Quaternion(), _qf = new THREE.Quaternion();
+/** Orientation of a card pose: yaw, then tilt about X, then (face-down) a half turn about the long axis. */
+function poseQuat(pose, out) {
+  out.setFromAxisAngle(AXIS_Y, pose.yaw || 0);
+  if (pose.tilt) out.multiply(_qf.setFromAxisAngle(AXIS_X, pose.tilt));
+  if (!pose.up) out.multiply(_qf.setFromAxisAngle(AXIS_Z, Math.PI));
+  return out;
+}
+
 export class Cards {
   constructor(scene, { shadows = true } = {}) {
     this.scene = scene;
@@ -309,18 +320,19 @@ export class Cards {
         if (A.t >= 0) {
           const k = Math.min(1, A.t / A.dur);
           const e = ease(k);
-          const p = A.from.pos.clone().lerp(A.to.pos, e);
+          const p = _p.copy(A.from.pos).lerp(A.to.pos, e);
           p.y += Math.sin(Math.PI * k) * A.arc;
           // orientation: slerp between the two quaternions (flip happens through this)
-          const qa = this.poseQuat(A.from), qb = this.poseQuat(A.to);
+          const qa = poseQuat(A.from, _qa), qb = poseQuat(A.to, _qb);
           if (A.from.up !== A.to.up) {
             // turn over around the long axis, via an upright mid pose
-            const mid = qa.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI / 2 * (A.from.up ? 1 : -1)));
-            const q = k < 0.5 ? qa.clone().slerp(mid, ease(k * 2)) : mid.clone().slerp(qb, ease((k - 0.5) * 2));
-            c.g.quaternion.copy(q);
-          } else c.g.quaternion.copy(qa.slerp(qb, e));
+            const mid = _qm.copy(qa).multiply(_qf.setFromAxisAngle(AXIS_Z, (Math.PI / 2) * (A.from.up ? 1 : -1)));
+            if (k < 0.5) c.g.quaternion.copy(qa).slerp(mid, ease(k * 2));
+            else c.g.quaternion.copy(mid).slerp(qb, ease((k - 0.5) * 2));
+          } else c.g.quaternion.copy(qa).slerp(qb, e);
           if (A.spin) c.g.rotateY(A.spin * (1 - e));
-          c.g.position.copy(p).add(V(0, 0.0008 + (A.to.z || 0) * 0.0005, 0));
+          c.g.position.copy(p);
+          c.g.position.y += 0.0008 + (A.to.z || 0) * 0.0005;
           if (k >= 1) {
             c.anim = null;
             this.apply(c, A.to);
@@ -335,13 +347,6 @@ export class Cards {
       c.glowMesh.material.opacity = c.glowV * 0.55;
       c.glowMesh.visible = c.glowV > 0.01;
     }
-  }
-  poseQuat(pose) {
-    const o = new THREE.Object3D();
-    o.rotateY(pose.yaw || 0);
-    if (pose.tilt) o.rotateX(pose.tilt);
-    if (!pose.up) o.rotateZ(Math.PI);
-    return o.quaternion.clone();
   }
   dispose() {
     this.clear();

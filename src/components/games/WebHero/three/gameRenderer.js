@@ -492,7 +492,7 @@ export function createGameRenderer({ scene, camera, gl, W, district, settingsRef
       menuFrame(dt);
       W.t += dt;
       syncActors(dt);
-      city.update(t, dt, null);
+      city.update(t, dt, null, camera);
       env.update(t, dt, camera, W.hero);
       fx.update(dt, W, null, camera);
       return;
@@ -583,7 +583,7 @@ export function createGameRenderer({ scene, camera, gl, W, district, settingsRef
       sound.wind(h.grounded ? 0 : Math.max(0, Math.min(1, (sp3 - 12) / 30)));
     }
 
-    city.update(t, dt, h);
+    city.update(t, dt, h, camera);
     const flash = env.update(t, dt, camera, h);
     if (flash && !paused) addShake(W.cam, 0.05);
     fx.update(paused ? 0 : dt, W, handPos, camera);

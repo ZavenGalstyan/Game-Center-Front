@@ -85,15 +85,23 @@ export function fitProp(obj, size, axis = "y", ground = true) {
 }
 
 /** Tint every material of a prop (clones them; the clones are tracked). */
+const tinted = new Map();
 export function tintProp(obj, color, { rough = null, keepMap = true } = {}) {
   const c = new THREE.Color(color);
   obj.traverse((o) => {
     if (!o.isMesh) return;
-    o.material = o.material.clone();
-    o.material.color.multiply(c);
-    if (rough != null) o.material.roughness = rough;
-    if (!keepMap) o.material.map = null;
-    disposables.add(o.material);
+    // one tinted clone per (source material, tint): every chair of a colour shares it
+    const key = `${o.material.uuid}|${c.getHexString()}|${rough}|${keepMap}`;
+    let m = tinted.get(key);
+    if (!m) {
+      m = o.material.clone();
+      m.color.multiply(c);
+      if (rough != null) m.roughness = rough;
+      if (!keepMap) m.map = null;
+      disposables.add(m);
+      tinted.set(key, m);
+    }
+    o.material = m;
   });
   return obj;
 }
@@ -116,7 +124,12 @@ function tex(url, srgb) {
  * A tiling Poly Haven PBR set (_d albedo, _n OpenGL normal, _arm AO/rough/metal)
  * as a MeshStandardMaterial. Maps are shared; repeat/rotation are per material.
  */
+const pbrCache = new Map();
 export function pbr(set, { repeat = [1, 1], offset = [0, 0], rotation = 0, color = 0xffffff, normalScale = 1, roughness = 1, metalness = 0, envMapIntensity = 1, aoIntensity = 1, side = THREE.FrontSide } = {}) {
+  // identical requests share one material (and its texture clones): fewer programs, uploads and draw batches
+  const key = JSON.stringify([set, repeat, offset, rotation, new THREE.Color(color).getHex(), normalScale, roughness, metalness, envMapIntensity, aoIntensity, side]);
+  const hit = pbrCache.get(key);
+  if (hit) return hit;
   const clone = (t) => {
     const c = t.clone();
     c.repeat.set(repeat[0], repeat[1]);
@@ -142,6 +155,7 @@ export function pbr(set, { repeat = [1, 1], offset = [0, 0], rotation = 0, color
     side,
   });
   disposables.add(m);
+  pbrCache.set(key, m);
   return m;
 }
 
@@ -218,4 +232,6 @@ export function disposeAssets() {
   disposables.clear();
   cache.clear();
   texCache.clear();
+  tinted.clear();
+  pbrCache.clear();
 }

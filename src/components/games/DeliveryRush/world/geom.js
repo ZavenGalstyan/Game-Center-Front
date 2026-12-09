@@ -244,6 +244,75 @@ export class MeshAcc {
     this.verts += count;
   }
 
+  /** One flat-shaded-normal triangle with per-vertex normals. */
+  _tri(a, b, c, na, nb, nc, ca, cb, cc2) {
+    const P = this.pos, N = this.nrm, C = this.col;
+    P.need(9); N.need(9); C.need(9);
+    const vs = [a, b, c], ns = [na, nb, nc], cs = [ca, cb, cc2];
+    for (let t = 0; t < 3; t++) {
+      P.a[P.n++] = vs[t][0]; P.a[P.n++] = vs[t][1]; P.a[P.n++] = vs[t][2];
+      N.a[N.n++] = ns[t][0]; N.a[N.n++] = ns[t][1]; N.a[N.n++] = ns[t][2];
+      C.a[C.n++] = cs[t][0]; C.a[C.n++] = cs[t][1]; C.a[C.n++] = cs[t][2];
+    }
+    this.verts += 3;
+  }
+
+  /**
+   * Smooth rounded hull lofted along +Z. Each section is a squircle ring
+   * (`n` = squareness: 2 is an ellipse, 6 is almost a box) spanning y0..y1 with
+   * half-width hw, so a car body gets curved flanks and a crowned bonnet from a
+   * handful of sections. `col` is a linear rgb triple or fn(v) with v in -1..1
+   * going from underside to roof, used to bake a cheap dark-below shading.
+   * Sections must be in ascending z.
+   */
+  loft(sections, col, { n = 3.2, seg = 16, caps = true } = {}) {
+    const e = 2 / n;
+    const rings = sections.map((s) => {
+      const yc = (s.y0 + s.y1) / 2, hh = Math.max(0.001, (s.y1 - s.y0) / 2), hw = Math.max(0.001, s.hw);
+      const ring = [];
+      for (let k = 0; k < seg; k++) {
+        const a = (k / seg) * Math.PI * 2;
+        const c = Math.cos(a), sn = Math.sin(a);
+        const sc = Math.sign(c) * Math.abs(c) ** e, ss = Math.sign(sn) * Math.abs(sn) ** e;
+        const gx = Math.sign(c) * Math.abs(c) ** (2 - e) / hw, gy = Math.sign(sn) * Math.abs(sn) ** (2 - e) / hh;
+        const gl = Math.hypot(gx, gy) || 1;
+        ring.push({ p: [(s.cx || 0) + hw * sc, yc + hh * ss, s.z], nn: [gx / gl, gy / gl, 0], v: ss });
+      }
+      return ring;
+    });
+    const cf = typeof col === "function" ? col : () => col;
+    for (let i = 0; i < rings.length - 1; i++) {
+      const A = rings[i], B = rings[i + 1];
+      const dz = sections[i + 1].z - sections[i].z;
+      for (let k = 0; k < seg; k++) {
+        const k2 = (k + 1) % seg;
+        const q = [A[k], A[k2], B[k2], B[k]];
+        // tilt normals along the surface slope between sections so the hull
+        // shades as one continuous skin rather than a stack of rings
+        const nz = (r, s) => {
+          const dr = [B[s].p[0] - A[s].p[0], B[s].p[1] - A[s].p[1]];
+          return [r.nn[0], r.nn[1], -(r.nn[0] * dr[0] + r.nn[1] * dr[1]) / (dz || 1)];
+        };
+        const n0 = nz(A[k], k), n1 = nz(A[k2], k2), n2 = nz(B[k2], k2), n3 = nz(B[k], k);
+        const nm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+        this._tri(q[0].p, q[1].p, q[2].p, nm(n0), nm(n1), nm(n2), cf(q[0].v), cf(q[1].v), cf(q[2].v));
+        this._tri(q[0].p, q[2].p, q[3].p, nm(n0), nm(n2), nm(n3), cf(q[0].v), cf(q[2].v), cf(q[3].v));
+      }
+    }
+    if (caps) {
+      for (const [ri, sgn] of [[0, -1], [rings.length - 1, 1]]) {
+        const R = rings[ri], s = sections[ri];
+        const ctr = [s.cx || 0, (s.y0 + s.y1) / 2, s.z], nrm = [0, 0, sgn];
+        for (let k = 0; k < seg; k++) {
+          const a = R[k], b = R[(k + 1) % seg];
+          const [p1, p2] = sgn > 0 ? [a, b] : [b, a];
+          this._tri(ctr, p1.p, p2.p, nrm, nrm, nrm, cf(0), cf(p1.v), cf(p2.v));
+        }
+      }
+    }
+    return this;
+  }
+
   /** Hand the accumulated vertices to the GPU as one BufferGeometry. */
   build() {
     const g = new THREE.BufferGeometry();
