@@ -3,6 +3,7 @@
  * item tiles, colour swatches). Everything is scoped under `.cd`.
  */
 
+import { useEffect, useRef, useState, useCallback } from "react";
 import { COLOR_BY_ID } from "../data/items.js";
 
 export function Stars({ value = 0, size = 16, className = "" }) {
@@ -42,20 +43,71 @@ export function LockIcon({ size = 14 }) {
 }
 
 export function CategoryTabs({ tabs, active, onChange, done = {} }) {
+  const ref = useRef(null);
+  const [edge, setEdge] = useState({ l: false, r: false });
+
+  const measure = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const l = el.scrollLeft > 2;
+    const r = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+    setEdge((e) => (e.l === l && e.r === r ? e : { l, r }));
+  }, []);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    measure();
+    // Mouse wheel scrolls the tab strip sideways (it only overflows horizontally).
+    const onWheel = (e) => {
+      if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    ro?.observe(el);
+    return () => { el.removeEventListener("wheel", onWheel); ro?.disconnect(); };
+  }, [measure]);
+
+  // Keep the active category in view.
+  useEffect(() => {
+    const el = ref.current;
+    const btn = el?.querySelector('[aria-selected="true"]');
+    if (!el || !btn) return;
+    const left = btn.offsetLeft - el.offsetLeft;
+    if (left < el.scrollLeft + 8) el.scrollLeft = Math.max(0, left - 28);
+    else if (left + btn.offsetWidth > el.scrollLeft + el.clientWidth - 8) {
+      el.scrollLeft = left + btn.offsetWidth - el.clientWidth + 28;
+    }
+    measure();
+  }, [active, measure]);
+
+  const nudge = (dir) => {
+    const el = ref.current;
+    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.7, behavior: "smooth" });
+  };
+
   return (
-    <div className="cd-tabs" role="tablist">
-      {tabs.map((t) => (
-        <button
-          key={t.id}
-          role="tab"
-          aria-selected={active === t.id}
-          className={`cd-tab${active === t.id ? " cd-tab--active" : ""}${done[t.id] ? " cd-tab--done" : ""}`}
-          onClick={() => onChange(t.id)}
-        >
-          <span className="cd-tab__icon" aria-hidden="true">{t.icon}</span>
-          <span className="cd-tab__label">{t.label}</span>
-        </button>
-      ))}
+    <div className={`cd-tabs-wrap${edge.l ? " has-left" : ""}${edge.r ? " has-right" : ""}`}>
+      <div className="cd-tabs" role="tablist" ref={ref} onScroll={measure}>
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={active === t.id}
+            className={`cd-tab${active === t.id ? " cd-tab--active" : ""}${done[t.id] ? " cd-tab--done" : ""}`}
+            onClick={() => onChange(t.id)}
+          >
+            <span className="cd-tab__icon" aria-hidden="true">{t.icon}</span>
+            <span className="cd-tab__label">{t.label}</span>
+          </button>
+        ))}
+      </div>
+      <button type="button" className="cd-tabs-arrow cd-tabs-arrow--l" tabIndex={-1}
+        aria-label="Scroll left" onClick={() => nudge(-1)}>‹</button>
+      <button type="button" className="cd-tabs-arrow cd-tabs-arrow--r" tabIndex={-1}
+        aria-label="Scroll right" onClick={() => nudge(1)}>›</button>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 /**
- * Cozy Cleanup — a relaxing room-cleaning & organizing game. Rendered
+ * Cozy Cleanup — a relaxing room-cleaning & organizing game, drawn as a
+ * light illustrated 2.5D room (DOM/SVG/Canvas — no WebGL). Rendered
  * inside the one shared <GamePlayer> window (registered by name in
  * src/components/games/registry.js). No routes: every screen below is
  * internal state, exactly like the other Game Center titles.
@@ -22,7 +23,7 @@ import "./CozyCleanup.css";
 
 import MainMenu from "./screens/MainMenu.jsx";
 import RoomSelect from "./screens/RoomSelect.jsx";
-import Gameplay3D from "./screens/Gameplay3D.jsx";
+import Gameplay from "./screens/Gameplay.jsx";
 import RoomComplete from "./screens/RoomComplete.jsx";
 import Collection from "./screens/Collection.jsx";
 import Settings from "./screens/Settings.jsx";
@@ -109,11 +110,12 @@ export default function CozyCleanup({ restartSignal = 0, muted = false }) {
       )}
 
       {screen === "play" && room && (
-        <Gameplay3D
+        <Gameplay
           key={`room-${room.id}-${attempt}`}
           room={room}
           settings={state.settings}
           muted={muted}
+          cosmetics={state.cosmetics}
           tutorialSeen={state.tutorialSeen}
           onTutorialDone={() => setState((s) => markTutorialSeen(s))}
           onComplete={handleComplete}

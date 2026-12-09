@@ -43,7 +43,7 @@ export function Snapshot({ room, before }) {
       })}
       {room.bed && (
         <>
-          <div className="cc-snap-obj" style={{ left: `${(before ? room.bed.blanket.from : room.bed.blanket.to).x}%`, top: `${(before ? room.bed.blanket.from : room.bed.blanket.to).y}%`, width: "34%", height: "16%" }}>
+          <div className="cc-snap-obj" style={{ left: `${(before ? room.bed.blanket.from : room.bed.blanket.to).x}%`, top: `${(before ? room.bed.blanket.from : room.bed.blanket.to).y}%`, width: "30%", zIndex: 7 }}>
             <BlanketSprite color={room.bed.color} />
           </div>
           {room.bed.pillows.map((p) => (

@@ -56,6 +56,16 @@ const ORG_RENDER = {
 
 const TOOL_FOR = { dust: "duster", stains: "sponge" };
 
+/** A dirt film with feathered edges, so dirty patches read as soft smudges, not boxes. */
+function softVeil(ctx, w, h, rgb, alpha) {
+  const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.2, w / 2, h / 2, Math.max(w, h) * 0.62);
+  g.addColorStop(0, `rgba(${rgb},${alpha})`);
+  g.addColorStop(0.7, `rgba(${rgb},${alpha * 0.75})`);
+  g.addColorStop(1, `rgba(${rgb},0)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+}
+
 export default function Gameplay({ room, settings, muted, cosmetics, tutorialSeen = true, onTutorialDone, onComplete, onExit }) {
   const soundEnabled = settings.sound && !muted;
   const stageWrapRef = useRef(null);
@@ -66,6 +76,8 @@ export default function Gameplay({ room, settings, muted, cosmetics, tutorialSee
   const seenCompleteRef = useRef(new Set());
 
   const [tool, setTool] = useState("hand");
+  // Smart tool: touching a dirty spot / an item selects the tool it needs.
+  const autoTool = useCallback((t) => setTool((cur) => (cur === t ? cur : t)), []);
   const [trashDone, setTrashDone] = useState(() => new Set());
   const [trashHidden, setTrashHidden] = useState(() => new Set());
   const [dustPct, setDustPct] = useState({});
@@ -334,22 +346,22 @@ export default function Gameplay({ room, settings, muted, cosmetics, tutorialSee
           {/* ---- dust ---- */}
           {(room.dust || []).map((s) => (
             <div key={s.id} className="cc-region" style={{ left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%` }}>
-              <CleaningCanvas
+              <CleaningCanvas onAutoTool={autoTool}
                 id={s.id} label={s.label} tool={tool} requiredTool="duster" loopKind={null} puff="dustPuff"
                 soundEnabled={soundEnabled} particlesEnabled={settings.particles} assist={settings.cleaningAssist}
                 isNearest={passiveTarget?.id === s.id}
                 disabled={finishing} onProgress={onDustProgress} onComplete={onDustComplete} onParticle={spawn}
                 drawDirt={(ctx, w, h) => {
-                  ctx.fillStyle = "rgba(150,120,80,0.28)"; ctx.fillRect(0, 0, w, h);
-                  for (let i = 0; i < 26; i++) { ctx.fillStyle = `rgba(120,95,60,${0.12 + Math.random() * 0.12})`; ctx.beginPath(); ctx.arc(Math.random() * w, Math.random() * h, 4 + Math.random() * 8, 0, Math.PI * 2); ctx.fill(); }
+                  softVeil(ctx, w, h, "150,120,80", 0.3);
+                  for (let i = 0; i < 26; i++) { ctx.fillStyle = `rgba(120,95,60,${0.1 + Math.random() * 0.1})`; ctx.beginPath(); ctx.arc(w * (0.1 + Math.random() * 0.8), h * (0.1 + Math.random() * 0.8), 4 + Math.random() * 8, 0, Math.PI * 2); ctx.fill(); }
                 }}
               />
             </div>
           ))}
           {/* ---- floor (vacuum / mop) ---- */}
           {(room.floor || []).map((s) => (
-            <div key={s.id} className="cc-region" style={{ left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%` }}>
-              <CleaningCanvas
+            <div key={s.id} className="cc-region cc-region--floor" style={{ left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%` }}>
+              <CleaningCanvas onAutoTool={autoTool}
                 id={s.id} label={s.label} tool={tool} requiredTool={s.tool} loopKind={s.tool}
                 puff={s.tool === "vacuum" ? "dustPuff" : "clothWipe"}
                 radius={0.13} dabAmount={0.14} eraseAlpha={0.7}
@@ -360,8 +372,8 @@ export default function Gameplay({ room, settings, muted, cosmetics, tutorialSee
                   if (s.tool === "vacuum") {
                     for (let i = 0; i < 34; i++) { ctx.fillStyle = `rgba(90,65,40,${0.15 + Math.random() * 0.18})`; ctx.beginPath(); ctx.arc(Math.random() * w, Math.random() * h, 2 + Math.random() * 4, 0, Math.PI * 2); ctx.fill(); }
                   } else {
-                    ctx.fillStyle = "rgba(70,55,35,0.22)"; ctx.fillRect(0, 0, w, h);
-                    for (let i = 0; i < 16; i++) { ctx.fillStyle = `rgba(60,45,28,${0.1 + Math.random() * 0.14})`; ctx.beginPath(); ctx.ellipse(Math.random() * w, Math.random() * h, 14 + Math.random() * 18, 6 + Math.random() * 8, Math.random() * Math.PI, 0, Math.PI * 2); ctx.fill(); }
+                    softVeil(ctx, w, h, "70,55,35", 0.2);
+                    for (let i = 0; i < 16; i++) { ctx.fillStyle = `rgba(60,45,28,${0.08 + Math.random() * 0.12})`; ctx.beginPath(); ctx.ellipse(w * (0.1 + Math.random() * 0.8), h * (0.15 + Math.random() * 0.7), 14 + Math.random() * 18, 6 + Math.random() * 8, Math.random() * Math.PI, 0, Math.PI * 2); ctx.fill(); }
                   }
                 }}
               />
@@ -370,7 +382,7 @@ export default function Gameplay({ room, settings, muted, cosmetics, tutorialSee
           {/* ---- glass ---- */}
           {(room.glass || []).map((s) => (
             <div key={s.id} className="cc-region" style={{ left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%` }}>
-              <GlassSurface
+              <GlassSurface onAutoTool={autoTool}
                 id={s.id} tool={tool} soundEnabled={soundEnabled} particlesEnabled={settings.particles}
                 isNearest={passiveTarget?.id === s.id}
                 disabled={finishing} onProgress={onGlassProgress} onComplete={onGlassComplete} onParticle={spawn}
@@ -380,7 +392,7 @@ export default function Gameplay({ room, settings, muted, cosmetics, tutorialSee
           {/* ---- stains ---- */}
           {(room.stains || []).map((s) => (
             <div key={s.id} className="cc-region" style={{ left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%` }}>
-              <CleaningCanvas
+              <CleaningCanvas onAutoTool={autoTool}
                 id={s.id} label={s.label} tool={tool} requiredTool={s.tool || "sponge"}
                 radius={0.22} dabAmount={0.075} eraseAlpha={0.4} gridCols={10} gridRows={7}
                 puff="scrub" soundEnabled={soundEnabled} particlesEnabled={settings.particles} assist={settings.cleaningAssist}
@@ -399,7 +411,7 @@ export default function Gameplay({ room, settings, muted, cosmetics, tutorialSee
           {(room.dishes || []).map((s) => (
             <div key={s.id} className="cc-region" style={{ left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%` }}>
               <div className="cc-dish-backdrop"><DishSprite dirty={1 - (dishPct[s.id] || 0) / 100} /></div>
-              <CleaningCanvas
+              <CleaningCanvas onAutoTool={autoTool}
                 id={s.id} label={s.label} tool={tool} requiredTool="sponge"
                 radius={0.24} dabAmount={0.09} eraseAlpha={0} gridCols={8} gridRows={8}
                 puff="scrub" soundEnabled={soundEnabled} particlesEnabled={settings.particles} assist={settings.cleaningAssist}
@@ -417,7 +429,7 @@ export default function Gameplay({ room, settings, muted, cosmetics, tutorialSee
 
           {/* ---- trash ---- */}
           {(room.trash || []).filter((t) => !trashHidden.has(t.id)).map((t) => (
-            <DraggableItem
+            <DraggableItem onAutoTool={autoTool}
               key={t.id} id={t.id}
               from={{ x: t.x, y: t.y }} to={{ x: room.bagPos.x, y: room.bagPos.y }}
               zone={{ x: room.bagPos.x - 7, y: room.bagPos.y - 9, w: 14, h: 16 }}
@@ -438,7 +450,7 @@ export default function Gameplay({ room, settings, muted, cosmetics, tutorialSee
           {(room.organize || []).map((o) => {
             if (o.needsFold && !foldedSet.has(o.id)) {
               return (
-                <ClothFold
+                <ClothFold onAutoTool={autoTool}
                   key={o.id} id={o.id} kind={o.spriteKind} color={o.color}
                   box={{ x: o.from.x - (o.size.w / 2), y: o.from.y - (o.size.h / 2), w: o.size.w, h: o.size.h }}
                   tool={tool} containerRef={stageWrapRef} soundEnabled={soundEnabled} disabled={finishing}
@@ -448,7 +460,7 @@ export default function Gameplay({ room, settings, muted, cosmetics, tutorialSee
             }
             const renderFn = ORG_RENDER[o.kind];
             return (
-              <DraggableItem
+              <DraggableItem onAutoTool={autoTool}
                 key={o.id} id={o.id} from={o.from} to={o.to} zone={o.zone} size={o.size}
                 placed={placedSet.has(o.id)} disabled={finishing} tool={tool} requiredTool="hand"
                 containerRef={stageWrapRef} soundEnabled={soundEnabled} onPlace={onOrganizePlace} label={o.label}
@@ -468,13 +480,13 @@ export default function Gameplay({ room, settings, muted, cosmetics, tutorialSee
                   visible nearest={passiveTarget?.id === "bed-blanket"}
                 />
               )}
-              <BedMaker
+              <BedMaker onAutoTool={autoTool}
                 from={room.bed.blanket.from} to={room.bed.blanket.to} color={room.bed.color}
                 made={bedMade} tool={tool} containerRef={stageWrapRef} soundEnabled={soundEnabled}
                 disabled={finishing} onMade={onBedMade}
               />
               {room.bed.pillows.map((p) => (
-                <DraggableItem
+                <DraggableItem onAutoTool={autoTool}
                   key={p.id} id={p.id} from={p.from} to={p.to}
                   zone={{ x: p.to.x - 8, y: p.to.y - 8, w: 16, h: 16 }}
                   size={{ w: 13, h: 9 }} placed={pillowPlaced.has(p.id)} disabled={finishing}

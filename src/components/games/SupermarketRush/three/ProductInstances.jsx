@@ -9,6 +9,10 @@
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { productVisual } from "../engine/productVisuals.js";
+import { productLabelTexture } from "./storeTextures.js";
+
+const BOARD_TOP_DROP = 0.095; // == Shelf.jsx board top below a slot's row height
+const bodyHeight = (part) => (part.type === "cylinder" ? part.size[2] : part.size[1]);
 
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
 const tmpPos = new THREE.Vector3();
@@ -50,6 +54,9 @@ export default function ProductInstances({ shelves, updateToken }) {
         capGeom: visual.cap ? makeGeometry(visual.cap) : null,
         capColor: visual.cap?.color,
         capOffsetY: visual.cap?.offsetY || 0,
+        // products stand ON their board (board top = row height - BOARD_TOP_DROP)
+        lift: bodyHeight(visual.body) / 2 - BOARD_TOP_DROP,
+        bodyMap: productLabelTexture(productId, visual.body.color),
       });
     }
     return out;
@@ -79,7 +86,7 @@ export default function ProductInstances({ shelves, updateToken }) {
           const idx = start + i;
           if (i < shelf.stock) {
             const slot = shelf.slots[i];
-            tmpPos.set(shelf.x + insetX, slot.y, shelf.z + slot.zOff);
+            tmpPos.set(shelf.x + insetX, slot.y + g.lift, shelf.z + slot.zOff);
             tmpMat.compose(tmpPos, tmpQuat, tmpScale);
             bodyMesh.setMatrixAt(idx, tmpMat);
             if (capMesh) {
@@ -114,7 +121,7 @@ export default function ProductInstances({ shelves, updateToken }) {
             receiveShadow
             frustumCulled={false}
           >
-            <meshStandardMaterial color={g.bodyColor} roughness={0.55} metalness={0.05} />
+            <meshStandardMaterial map={g.bodyMap} roughness={0.55} metalness={0.05} />
           </instancedMesh>
           {g.capGeom && (
             <instancedMesh

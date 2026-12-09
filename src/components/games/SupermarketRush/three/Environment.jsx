@@ -7,25 +7,57 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import { getTextTexture } from "../engine/textTexture.js";
+import { floorTexture } from "./storeTextures.js";
 
 function useFloorTexture(width, depth) {
   return useMemo(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 128;
-    canvas.height = 128;
-    const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#eef1f4";
-    ctx.fillRect(0, 0, 128, 128);
-    ctx.strokeStyle = "#d7dce2";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(0, 0, 128, 128);
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(width / 2, depth / 2);
-    tex.colorSpace = THREE.SRGBColorSpace;
+    const tex = floorTexture().clone();
+    tex.needsUpdate = true;
+    tex.repeat.set(width / 1.6, depth / 1.6);
     return tex;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [width, depth]);
+}
+
+/** Cart return bay by the right wall: rails, a roof sign and floor marking. */
+function CartCorral({ x, z }) {
+  const sign = useMemo(() => getTextTexture("CART RETURN", { bg: "#1f6fb2", color: "#ffffff", font: "bold 60px Arial", width: 512, height: 128 }), []);
+  return (
+    <group position={[x, 0, z]}>
+      <mesh position={[0.05, 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[2.4, 1.5]} />
+        <meshStandardMaterial color="#cfe0ee" roughness={0.8} />
+      </mesh>
+      {[-0.68, 0.68].map((dz) => (
+        <group key={dz}>
+          <mesh position={[0.1, 0.55, dz]} castShadow>
+            <boxGeometry args={[2.2, 0.05, 0.05]} />
+            <meshStandardMaterial color="#9aa4ad" metalness={0.6} roughness={0.35} />
+          </mesh>
+          {[-0.95, 0.1, 1.15].map((dx) => (
+            <mesh key={dx} position={[dx, 0.28, dz]}>
+              <cylinderGeometry args={[0.025, 0.025, 0.56, 8]} />
+              <meshStandardMaterial color="#9aa4ad" metalness={0.6} roughness={0.35} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      <mesh position={[1.24, 1.9, 0]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[1.5, 0.38]} />
+        <meshBasicMaterial map={sign} toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Big department sign painted on a wall section. */
+function WallSign({ x, z, rotY, label, color }) {
+  const tex = useMemo(() => getTextTexture(label, { bg: color, color: "#ffffff", font: "bold 70px Arial", width: 768, height: 128 }), [label, color]);
+  return (
+    <mesh position={[x, 2.75, z]} rotation={[0, rotY, 0]}>
+      <planeGeometry args={[3.6, 0.6]} />
+      <meshBasicMaterial map={tex} toneMapped={false} />
+    </mesh>
+  );
 }
 
 function AisleSign({ x, z, label }) {
@@ -162,12 +194,36 @@ export default function Environment({ world, shadowsOn }) {
         <meshStandardMaterial color="#f2efe6" roughness={0.95} side={THREE.BackSide} />
       </mesh>
 
-      {walls.map((w, i) => (
-        <mesh key={i} position={[(w.minX + w.maxX) / 2, 1.8, (w.minZ + w.maxZ) / 2]} castShadow={false} receiveShadow>
-          <boxGeometry args={[Math.max(0.1, w.maxX - w.minX), 3.6, Math.max(0.1, w.maxZ - w.minZ)]} />
-          <meshStandardMaterial color="#e4ddcd" roughness={0.9} />
-        </mesh>
-      ))}
+      {walls.map((w, i) => {
+        const sx = Math.max(0.1, w.maxX - w.minX), sz = Math.max(0.1, w.maxZ - w.minZ);
+        const cx = (w.minX + w.maxX) / 2, cz = (w.minZ + w.maxZ) / 2;
+        return (
+          <group key={i}>
+            <mesh position={[cx, 1.8, cz]} receiveShadow>
+              <boxGeometry args={[sx, 3.6, sz]} />
+              <meshStandardMaterial color="#f1ece2" roughness={0.9} />
+            </mesh>
+            {/* lower wainscot + a brand-colour band, slightly proud of the wall */}
+            <mesh position={[cx, 0.55, cz]}>
+              <boxGeometry args={[sx + 0.03, 1.1, sz + 0.03]} />
+              <meshStandardMaterial color="#cfd8d3" roughness={0.75} />
+            </mesh>
+            <mesh position={[cx, 1.16, cz]}>
+              <boxGeometry args={[sx + 0.05, 0.12, sz + 0.05]} />
+              <meshStandardMaterial color="#2e8b57" roughness={0.6} />
+            </mesh>
+            <mesh position={[cx, 0.06, cz]}>
+              <boxGeometry args={[sx + 0.06, 0.12, sz + 0.06]} />
+              <meshStandardMaterial color="#5b5f66" roughness={0.7} />
+            </mesh>
+          </group>
+        );
+      })}
+
+      <CartCorral x={world.cartCorral.x} z={world.cartCorral.z} />
+      <WallSign x={0} z={world.warehouse.zStart - 0.02} rotY={Math.PI} label="FRESH  •  DAILY DEALS  •  FRESH" color="#2e8b57" />
+      <WallSign x={-layout.halfWidth + 0.02} z={Math.min(layout.bounds.depth - 3, 8.5)} rotY={Math.PI / 2} label="BAKERY & BREAKFAST" color="#e07a2e" />
+      <WallSign x={layout.halfWidth - 0.02} z={Math.min(layout.bounds.depth - 3, 12)} rotY={-Math.PI / 2} label="DAIRY & CHILLED" color="#3b82c4" />
 
       {ceilingLights.map((l, i) => <CeilingLight key={i} x={l.x} z={l.z} lit={l.lit} />)}
       {activeAisleSigns.map((s, i) => <AisleSign key={i} x={s.x} z={s.z} label={s.label} />)}

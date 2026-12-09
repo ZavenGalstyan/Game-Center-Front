@@ -13,7 +13,7 @@ import { sfx } from "../engine/sound.js";
 const W = 480, H = 300;
 const SPRAY_READY = 32;
 
-export default function GlassSurface({ id, tool, soundEnabled = true, particlesEnabled = true, disabled = false, isNearest = false, onProgress, onComplete, onParticle, style }) {
+export default function GlassSurface({ id, tool, onAutoTool, soundEnabled = true, particlesEnabled = true, disabled = false, isNearest = false, onProgress, onComplete, onParticle, style }) {
   const grimeRef = useRef(null);
   const dropRef = useRef(null);
   const grimeCtx = useRef(null);
@@ -25,6 +25,8 @@ export default function GlassSurface({ id, tool, soundEnabled = true, particlesE
   const completedRef = useRef(false);
   const lastPuff = useRef(0);
   const [sprayReady, setSprayReady] = useState(false);
+  const toolRef = useRef(tool);
+  toolRef.current = tool;
 
   useEffect(() => {
     const g = grimeRef.current, d = dropRef.current;
@@ -49,6 +51,7 @@ export default function GlassSurface({ id, tool, soundEnabled = true, particlesE
   }, []);
 
   const pushProgress = useCallback(() => {
+    if (completedRef.current) { onProgress?.(id, 100); return; }
     const wipePct = clampPct(gridAverage(wipeGrid.current));
     onProgress?.(id, wipePct);
     if (!completedRef.current && wipePct >= COVERAGE_COMPLETE_THRESHOLD) {
@@ -97,16 +100,27 @@ export default function GlassSurface({ id, tool, soundEnabled = true, particlesE
   const stopStroke = useCallback(() => { activeRef.current = false; pushProgress(); }, [pushProgress]);
 
   const onPointerDown = useCallback((e) => {
-    if (disabled || completedRef.current || (tool !== "spray" && tool !== "cloth")) return;
+    if (disabled || completedRef.current) return;
+    let t = tool;
+    if (onAutoTool) {
+      // Smart tool: spray until the pane is wet enough, then wipe with the cloth.
+      const want = gridAverage(sprayGrid.current) >= SPRAY_READY ? "cloth" : "spray";
+      if (t !== want && (t !== "spray" && t !== "cloth" || (t === "spray" && want === "cloth"))) {
+        t = want;
+        onAutoTool(want);
+      }
+    }
+    if (t !== "spray" && t !== "cloth") return;
+    toolRef.current = t;
     e.preventDefault();
     try { e.target.setPointerCapture(e.pointerId); } catch { /* ignore */ }
     activeRef.current = true;
     const [nx, ny] = getNorm(e.target, e);
     lastPt.current = [nx, ny];
-    if (tool === "spray") { doSpray(nx, ny); sfx.spray(soundEnabled); }
+    if (t === "spray") { doSpray(nx, ny); sfx.spray(soundEnabled); }
     else { doWipe(nx, ny); sfx.clothWipe(soundEnabled); }
     pushProgress();
-  }, [disabled, tool, getNorm, doSpray, doWipe, soundEnabled, pushProgress]);
+  }, [disabled, tool, onAutoTool, getNorm, doSpray, doWipe, soundEnabled, pushProgress]);
 
   const onPointerMove = useCallback((e) => {
     if (!activeRef.current) return;
@@ -115,15 +129,16 @@ export default function GlassSurface({ id, tool, soundEnabled = true, particlesE
     const [lx, ly] = lastPt.current;
     const pts = lerpPoints(lx, ly, nx, ny, 0.05);
     const now = performance.now();
-    for (const [x, y] of pts) (tool === "spray" ? doSpray : doWipe)(x, y);
+    const t = toolRef.current;
+    for (const [x, y] of pts) (t === "spray" ? doSpray : doWipe)(x, y);
     if (now - lastPuff.current > 130) {
       lastPuff.current = now;
-      sfx[tool === "spray" ? "spray" : "clothWipe"](soundEnabled);
+      sfx[t === "spray" ? "spray" : "clothWipe"](soundEnabled);
       if (particlesEnabled && onParticle && Math.random() < 0.5) onParticle(nx * 100, ny * 100, "mote");
     }
     lastPt.current = [nx, ny];
     pushProgress();
-  }, [tool, getNorm, doSpray, doWipe, soundEnabled, particlesEnabled, onParticle, pushProgress]);
+  }, [getNorm, doSpray, doWipe, soundEnabled, particlesEnabled, onParticle, pushProgress]);
 
   useEffect(() => {
     const onUp = () => stopStroke();
@@ -139,7 +154,7 @@ export default function GlassSurface({ id, tool, soundEnabled = true, particlesE
 
   const isActiveTool = tool === "spray" || tool === "cloth";
   return (
-    <div className={`cc-surface cc-surface--glass${isActiveTool ? " cc-surface--active" : ""}${isActiveTool && isNearest ? " cc-surface--nearest" : ""}`} style={style}>
+    <div className={`cc-surface cc-surface--glass${onAutoTool && !disabled && !completedRef.current ? " cc-surface--target" : ""}${isActiveTool ? " cc-surface--active" : ""}${isActiveTool && isNearest ? " cc-surface--nearest" : ""}`} style={style}>
       {isActiveTool && isNearest && <span className="cc-target-dot" aria-hidden="true" />}
       <canvas ref={grimeRef} className="cc-surface__canvas" style={{ touchAction: "none" }}
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={stopStroke} onPointerCancel={stopStroke} onPointerLeave={stopStroke} />

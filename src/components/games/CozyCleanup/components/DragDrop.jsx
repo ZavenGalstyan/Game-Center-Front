@@ -31,6 +31,7 @@ export default function DraggableItem({
   zIndexDragging = 60,
   label,
   nearest = false,
+  onAutoTool,
 }) {
   const [pos, setPos] = useState(placed ? to : from);
   const [dragging, setDragging] = useState(false);
@@ -47,7 +48,11 @@ export default function DraggableItem({
   }, [containerRef]);
 
   const onPointerDown = useCallback((e) => {
-    if (disabled || placed || tool !== requiredTool) return;
+    if (disabled || placed) return;
+    if (tool !== requiredTool) {
+      if (!onAutoTool) return;
+      onAutoTool(requiredTool);
+    }
     e.preventDefault();
     e.stopPropagation();
     try { elRef.current.setPointerCapture(e.pointerId); } catch { /* ignore */ }
@@ -55,7 +60,7 @@ export default function DraggableItem({
     offsetRef.current = { dx: pos.x - p.x, dy: pos.y - p.y };
     setDragging(true);
     sfx.pickUp(soundEnabled);
-  }, [disabled, placed, tool, requiredTool, pos, toPercent, soundEnabled]);
+  }, [disabled, placed, tool, requiredTool, onAutoTool, pos, toPercent, soundEnabled]);
 
   const onPointerMove = useCallback((e) => {
     if (!dragging) return;
