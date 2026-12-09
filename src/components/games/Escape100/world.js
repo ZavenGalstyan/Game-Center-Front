@@ -667,7 +667,9 @@ export function createWorld(container, opts = {}) {
       const t = Math.min(1, exitT / 2.6);
       const k = t * t * (3 - 2 * t);
       wantLook.copy(door.group.position).add(new THREE.Vector3(0, 1.25, 0)).addScaledVector(n, -2);
-      wantPos.copy(door.group.position).add(new THREE.Vector3(0, 1.4, 0)).addScaledVector(n, 2.4 - k * 2.9);
+      // straight through the middle of the doorway; stop just short of the
+      // passage panel (never inside the wall), which then fills the view
+      wantPos.copy(door.group.position).add(new THREE.Vector3(0, 1.3, 0)).addScaledVector(n, 2.4 - k * 2.3);
     } else if (focus.id) {
       const d = focus.dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), focus.oyaw);
       const right = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 1, 0)).normalize();
@@ -684,7 +686,8 @@ export function createWorld(container, opts = {}) {
       clampInRoom(wantPos);
       wantLook.copy(wantPos).addScaledVector(dir, 3);
     }
-    const k = Math.min(1, dt * (exitT >= 0 ? 3 : focus.id ? 5 : 9));
+    // the exit walk follows its own path closely, so it can't cut the corner into a wall
+    const k = Math.min(1, dt * (exitT >= 0 ? 4 + exitT * 4 : focus.id ? 5 : 9));
     camPos.lerp(wantPos, k);
     camLook.lerp(wantLook, k);
     camera.position.copy(camPos);
@@ -867,6 +870,7 @@ export function createWorld(container, opts = {}) {
   return {
     canvas,
     renderer,
+    camera,
     get mode() {
       return mode;
     },

@@ -8,6 +8,7 @@
  * pivoting limbs, animated by `animatePerson`.
  */
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 /* ================================================================== kit */
 export class Kit {
@@ -729,134 +730,271 @@ export function buildProp(kit, P, p, w, d, h, R) {
 }
 
 /* ================================================================== people */
+/*
+ * Low-poly humans. Each body segment (pelvis+torso, head, upper arm, forearm
+ * with hand, thigh, shin with shoe) is ONE merged mesh whose details —
+ * clothing, belt, badge, eyes, brows, ears, hair — are baked in as vertex
+ * colours, all sharing a single material. ≈11 draw calls and ≈2.4k
+ * triangles per person; the rig API (hips/neck/head/legs/arms with
+ * pivot+knee, torch) is the same one animatePerson and the world expect.
+ */
+const PG = {
+  cap: new THREE.CapsuleGeometry(0.5, 1, 2, 8), // total height 2 (radius .5 + length 1)
+  sph: new THREE.SphereGeometry(0.5, 12, 8),
+  lo: new THREE.SphereGeometry(0.5, 7, 5),
+  cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 8),
+  taper: new THREE.CylinderGeometry(0.5, 0.42, 1, 10),
+  box: new THREE.BoxGeometry(1, 1, 1),
+  dome: new THREE.SphereGeometry(0.5, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.56),
+};
+const _pm = new THREE.Matrix4();
+const _pq = new THREE.Quaternion();
+const _pe = new THREE.Euler();
+const _pc = new THREE.Color();
+const _pv = new THREE.Vector3();
+const _ps = new THREE.Vector3();
+/** a geometry piece with a flat vertex colour, transformed into segment space */
+function piece(geo, color, p = [0, 0, 0], sc = [1, 1, 1], r = [0, 0, 0]) {
+  const g = geo.clone();
+  _pq.setFromEuler(_pe.set(r[0], r[1], r[2]));
+  g.applyMatrix4(_pm.compose(_pv.set(p[0], p[1], p[2]), _pq, _ps.set(sc[0], sc[1], sc[2])));
+  _pc.set(color);
+  const n = g.attributes.position.count;
+  const c = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    c[i * 3] = _pc.r;
+    c[i * 3 + 1] = _pc.g;
+    c[i * 3 + 2] = _pc.b;
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(c, 3));
+  return g;
+}
+function personMat(kit) {
+  let m = kit.mats.get("person:vc");
+  if (!m) {
+    m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });
+    kit.mats.set("person:vc", m);
+  }
+  return m;
+}
+function bake(kit, pieces) {
+  const g = mergeGeometries(pieces);
+  for (const p of pieces) p.dispose();
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, personMat(kit));
+  m.castShadow = true;
+  m.receiveShadow = false;
+  return m;
+}
+const shade = (hex, k) => {
+  const c = new THREE.Color(hex);
+  c.multiplyScalar(k);
+  return c.getHex();
+};
+
 /**
- * A simple humanoid rig. o: {shirt, pants, skin, hair, cap, guard, beard}
- * Children are pivots so limbs can swing: legs at the hips, arms at the
- * shoulders. Height ≈ 1.8 m.
+ * A humanoid rig. o: {shirt, pants, skin, hair, cap, guard, beard}
+ * Pivots: legs at the hips, arms at the shoulders, a knee/elbow group each.
+ * Height ≈ 1.8 m, facing +z.
  */
 export function createPerson(kit, o) {
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
-  const shirt = kit.mat(o.shirt, { rough: 0.9 });
-  const pants = kit.mat(o.pants ?? o.shirt, { rough: 0.9 });
-  const skin = kit.mat(o.skin, { rough: 0.8 });
-  const hair = kit.mat(o.hair ?? 0x222222, { rough: 0.9 });
-  const boots = kit.mat(0x1c1c1e, { rough: 0.7 });
-  const B = kit.box();
-  const S = kit.sphere(12);
-  const L = kit.geo("limb", () => new THREE.CylinderGeometry(0.5, 0.42, 1, 8).translate(0, -0.5, 0));
+  const SH = o.shirt;
+  const PA = o.pants ?? o.shirt;
+  const SK = o.skin;
+  const HA = o.hair ?? 0x222222;
+  const seam = shade(SH, 0.72);
+  const BOOT = o.guard ? 0x141416 : 0x3a3a3e;
+  const lip = shade(SK, 0.72);
+  const guard = !!o.guard;
+  const grey = ((HA >> 16) & 255) > 140; // grey/white hair → receding hairline
+
   const hips = new THREE.Group();
   hips.position.y = 0.95;
   body.add(hips);
-  const torso = mesh(B, shirt, [0, 0.32, 0], [0.44, 0.62, 0.25]);
-  hips.add(torso);
-  hips.add(mesh(B, pants, [0, 0.0, 0], [0.42, 0.16, 0.24]));
-  if (o.guard) {
-    hips.add(mesh(B, kit.mat(0x111111, { rough: 0.6 }), [0, 0.06, 0], [0.46, 0.06, 0.27])); // belt
-    hips.add(mesh(B, kit.mat(0x111111), [0.2, 0.07, 0.08], [0.07, 0.12, 0.1])); // radio
-    hips.add(mesh(B, kit.mat(0xd8b54a, { metal: 0.6, rough: 0.3 }), [0.1, 0.5, 0.13], [0.07, 0.07, 0.01])); // badge
-    hips.add(mesh(B, kit.mat(0x1d2533, { rough: 0.8 }), [0, 0.52, 0], [0.47, 0.12, 0.27])); // shoulder yoke
+  // ---- pelvis + torso (hips space)
+  const T = [
+    piece(PG.sph, PA, [0, 0.03, 0], [0.34, 0.22, 0.22]),
+    piece(PG.taper, SH, [0, 0.2, 0], [0.34, 0.3, 0.205]),
+    piece(PG.sph, SH, [0, 0.42, 0], [0.4, 0.34, 0.235]),
+    piece(PG.lo, SH, [-0.18, 0.52, 0], [0.12, 0.11, 0.13]),
+    piece(PG.lo, SH, [0.18, 0.52, 0], [0.12, 0.11, 0.13]),
+    piece(PG.cyl, SH, [0, 0.6, 0], [0.16, 0.05, 0.14]), // collar band
+  ];
+  if (guard) {
+    T.push(
+      piece(PG.box, 0x111214, [0, 0.07, 0], [0.36, 0.06, 0.235]), // belt
+      piece(PG.box, 0xd8b54a, [0, 0.07, 0.119], [0.055, 0.04, 0.01]), // buckle
+      piece(PG.box, 0x1a1a1c, [0.15, 0.06, 0.09], [0.06, 0.1, 0.06]), // radio
+      piece(PG.box, 0x1a1a1c, [-0.16, 0.05, 0.05], [0.05, 0.12, 0.06]), // cuffs pouch
+      piece(PG.box, shade(SH, 0.55), [0, 0.45, 0.118], [0.035, 0.24, 0.008]), // tie
+      piece(PG.box, 0xd8b54a, [0.1, 0.48, 0.112], [0.045, 0.055, 0.01], [0, 0.25, 0]), // badge
+      piece(PG.box, seam, [-0.1, 0.43, 0.112], [0.08, 0.025, 0.012], [0, -0.25, 0]), // pocket flaps
+      piece(PG.box, seam, [0.1, 0.4, 0.112], [0.08, 0.025, 0.012], [0, 0.25, 0]),
+      piece(PG.box, shade(SH, 0.6), [-0.16, 0.585, 0], [0.09, 0.02, 0.06], [0, 0, 0.3]), // epaulettes
+      piece(PG.box, shade(SH, 0.6), [0.16, 0.585, 0], [0.09, 0.02, 0.06], [0, 0, -0.3]),
+    );
   } else {
-    hips.add(mesh(B, kit.mat(0xffffff, { rough: 0.9 }), [-0.12, 0.5, 0.127], [0.1, 0.05, 0.005])); // number patch
+    T.push(
+      piece(PG.box, seam, [0, 0.3, 0.104], [0.012, 0.4, 0.01]), // jumpsuit zip
+      piece(PG.box, 0xf2f2ee, [-0.1, 0.47, 0.112], [0.09, 0.05, 0.008], [0, -0.25, 0]), // number patch
+      piece(PG.box, 0x222222, [-0.1, 0.47, 0.117], [0.065, 0.012, 0.004], [0, -0.25, 0]),
+      piece(PG.box, seam, [0, 0.07, 0], [0.345, 0.035, 0.225]), // waist seam
+    );
   }
+  hips.add(bake(kit, T));
+
   const neck = new THREE.Group();
-  neck.position.y = 0.66;
+  neck.position.y = 0.6;
   hips.add(neck);
-  neck.add(mesh(kit.cyl(8), skin, [0, 0.05, 0], [0.11, 0.1, 0.11]));
   const head = new THREE.Group();
-  head.position.y = 0.2;
+  head.position.y = 0.17;
   neck.add(head);
-  head.add(mesh(S, skin, [0, 0, 0], [0.22, 0.26, 0.24]));
-  head.add(mesh(S, skin, [0, -0.03, 0.115], [0.05, 0.06, 0.05])); // nose
-  for (const sx of [-1, 1]) head.add(mesh(S, kit.mat(0x111111), [sx * 0.05, 0.03, 0.105], [0.03, 0.025, 0.02]));
-  if (o.cap) {
-    head.add(mesh(kit.cyl(14), kit.mat(o.cap, { rough: 0.7 }), [0, 0.1, 0], [0.25, 0.09, 0.26]));
-    head.add(mesh(B, kit.mat(0x111111, { rough: 0.5 }), [0, 0.07, 0.14], [0.2, 0.02, 0.1]));
-    head.add(mesh(B, kit.mat(0xd8b54a, { metal: 0.6, rough: 0.3 }), [0, 0.12, 0.125], [0.05, 0.04, 0.01]));
-  } else {
-    head.add(mesh(S, hair, [0, 0.05, -0.015], [0.235, 0.21, 0.25]));
+  // ---- head (neck is baked here so it turns with the head)
+  const H = [
+    piece(PG.cyl, SK, [0, -0.13, -0.005], [0.095, 0.12, 0.095]), // neck
+    piece(PG.sph, SK, [0, 0.02, 0], [0.19, 0.225, 0.21]), // cranium
+    piece(PG.sph, SK, [0, -0.06, 0.022], [0.155, 0.13, 0.165]), // jaw + cheeks
+    piece(PG.lo, shade(SK, 0.93), [0, -0.012, 0.1], [0.034, 0.06, 0.05]), // nose
+    piece(PG.lo, shade(SK, 0.9), [-0.096, 0, -0.005], [0.03, 0.06, 0.045]), // ears
+    piece(PG.lo, shade(SK, 0.9), [0.096, 0, -0.005], [0.03, 0.06, 0.045]),
+    piece(PG.box, lip, [0, -0.072, 0.098], [0.05, 0.012, 0.012]), // mouth
+  ];
+  for (const sx of [-1, 1]) {
+    H.push(
+      piece(PG.lo, 0xf4f1ea, [sx * 0.042, 0.022, 0.089], [0.036, 0.022, 0.022]), // eye white
+      piece(PG.lo, 0x2b1d14, [sx * 0.042, 0.022, 0.099], [0.017, 0.018, 0.008]), // iris
+      piece(PG.box, shade(HA, 0.8), [sx * 0.043, 0.052, 0.094], [0.05, 0.011, 0.014], [0, 0, sx * -0.12]), // brow
+    );
   }
-  if (o.beard) head.add(mesh(S, hair, [0, -0.09, 0.06], [0.18, 0.12, 0.14]));
-  const limb = (x, y, len, mat, thick, end) => {
+  if (o.cap) {
+    H.push(
+      piece(PG.dome, HA, [0, 0.0, -0.01], [0.2, 0.2, 0.215]), // hair under the cap
+      piece(PG.cyl, o.cap, [0, 0.1, -0.005], [0.212, 0.075, 0.228]), // band
+      piece(PG.taper, o.cap, [0, 0.155, -0.005], [0.25, 0.05, 0.27]), // crown flares out
+      piece(PG.box, 0x111111, [0, 0.075, 0.125], [0.18, 0.014, 0.1], [0.28, 0, 0]), // visor
+      piece(PG.box, 0xd8b54a, [0, 0.125, 0.108], [0.045, 0.04, 0.012]), // cap badge
+    );
+  } else if (grey) {
+    H.push(piece(PG.dome, HA, [0, 0.0, -0.03], [0.2, 0.21, 0.2], [-0.45, 0, 0])); // receding
+  } else {
+    H.push(piece(PG.dome, HA, [0, 0.03, -0.01], [0.205, 0.215, 0.224], [-0.12, 0, 0]));
+  }
+  if (o.beard) H.push(piece(PG.sph, HA, [0, -0.1, 0.035], [0.16, 0.1, 0.14]), piece(PG.box, HA, [0, -0.052, 0.1], [0.07, 0.016, 0.015]));
+  head.add(bake(kit, H));
+
+  // ---- limbs: pivot at the joint, segment hangs along −y
+  const arms = [-1, 1].map((sx) => {
     const pivot = new THREE.Group();
-    pivot.position.set(x, y, 0);
-    const upper = mesh(L, mat, [0, 0, 0], [thick, len * 0.5, thick]);
-    pivot.add(upper);
+    pivot.position.set(sx * 0.215, 0.53, 0);
     const knee = new THREE.Group();
-    knee.position.y = -len * 0.5;
+    knee.position.y = -0.3;
     pivot.add(knee);
-    knee.add(mesh(L, mat, [0, 0, 0], [thick * 0.9, len * 0.5, thick * 0.9]));
-    if (end) knee.add(end(len));
+    const up = guard
+      ? [piece(PG.cap, SH, [0, -0.16, 0], [0.105, 0.17, 0.105])]
+      : [piece(PG.cap, SK, [0, -0.18, 0], [0.088, 0.15, 0.088]), piece(PG.cyl, SH, [0, -0.07, 0], [0.118, 0.15, 0.118]), piece(PG.cyl, seam, [0, -0.145, 0], [0.12, 0.02, 0.12])];
+    pivot.add(bake(kit, up));
+    const fore = [
+      piece(PG.cap, guard ? SH : SK, [0, -0.13, 0], [0.085, 0.16, 0.085]),
+      piece(PG.lo, guard ? SH : SK, [0, 0, 0], [0.085, 0.08, 0.085]), // elbow
+      piece(PG.lo, SK, [0, -0.325, 0.004], [0.06, 0.1, 0.035]), // palm
+      piece(PG.lo, SK, [0, -0.385, 0.012], [0.056, 0.06, 0.03]), // fingers
+      piece(PG.lo, SK, [-sx * 0.034, -0.33, 0.022], [0.026, 0.06, 0.026], [0.3, 0, -sx * 0.5]), // thumb
+    ];
+    if (guard) fore.push(piece(PG.cyl, seam, [0, -0.255, 0], [0.09, 0.03, 0.09])); // cuff
+    knee.add(bake(kit, fore));
     return { pivot, knee };
-  };
-  const legs = [-1, 1].map((sx) => limb(sx * 0.11, -0.02, 0.93, pants, 0.16, (len) => mesh(B, boots, [0, -len * 0.5 - 0.02, 0.04], [0.13, 0.08, 0.26])));
-  const arms = [-1, 1].map((sx) => limb(sx * 0.29, 0.58, 0.66, shirt, 0.12, (len) => mesh(S, skin, [0, -len * 0.5 - 0.04, 0], [0.09, 0.11, 0.09])));
+  });
+  const legs = [-1, 1].map((sx) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(sx * 0.1, -0.02, 0);
+    const knee = new THREE.Group();
+    knee.position.y = -0.46;
+    pivot.add(knee);
+    pivot.add(bake(kit, [piece(PG.cap, PA, [0, -0.235, 0], [0.165, 0.245, 0.165])]));
+    knee.add(
+      bake(kit, [
+        piece(PG.cap, PA, [0, -0.19, -0.005], [0.135, 0.235, 0.135]),
+        piece(PG.lo, PA, [0, 0, -0.003], [0.14, 0.12, 0.14]), // knee
+        piece(PG.cyl, shade(PA, 0.8), [0, -0.38, -0.005], [0.135, 0.04, 0.135]), // hem
+        piece(PG.sph, BOOT, [0, -0.445, 0.04], [0.11, 0.09, 0.27]), // shoe
+        piece(PG.box, shade(BOOT, 0.6), [0, -0.48, 0.04], [0.1, 0.022, 0.265]), // sole
+      ]),
+    );
+    return { pivot, knee };
+  });
   for (const l of legs) hips.add(l.pivot);
   for (const a of arms) hips.add(a.pivot);
-  // guards carry a flashlight (lit at night)
+  // guards carry a flashlight (lit at night), held in the right hand
   let torch = null;
-  if (o.guard) {
+  if (guard) {
     torch = new THREE.Group();
     torch.add(mesh(kit.cyl(8), kit.mat(0x111111, { rough: 0.5 }), [0, 0, 0], [0.05, 0.22, 0.05], [Math.PI / 2, 0, 0]));
     const lens = mesh(kit.cyl(10), kit.mat(0xfff2c8, { basic: true }), [0, 0, 0.115], [0.06, 0.01, 0.06], [Math.PI / 2, 0, 0]);
     torch.add(lens);
-    torch.position.set(0, -0.66 * 0.5 - 0.06, 0.06);
+    torch.position.set(0, -0.34, 0.04);
     torch.rotation.x = Math.PI / 2; // point along the forearm
     arms[1].knee.add(torch);
     torch.userData.lens = lens;
+    torch.traverse((m) => m.isMesh && (m.castShadow = true));
   }
   root.userData.rig = { body, hips, head, neck, legs, arms, torch };
-  root.traverse((m) => {
-    if (m.isMesh) {
-      m.castShadow = true;
-      m.receiveShadow = false;
-    }
-  });
   return root;
 }
 
-/** Drives a rig: speed (m/s), phase (distance-based), pose 'stand'|'sit', look (rad). */
+/** Drives a rig: speed (m/s), phase (distance-based), pose 'stand'|'sit'. */
 export function animatePerson(root, { speed = 0, phase = 0, pose = "stand", t = 0, torch = false, alert = 0, crouch = false }) {
   const R = root.userData.rig;
   const walk = Math.min(1, speed / 1.6);
   const run = Math.max(0, Math.min(1, (speed - 2.2) / 2));
-  const sw = Math.sin(phase * 2.2);
+  const w = phase * 2.2;
+  const sw = Math.sin(w);
+  const breathe = Math.sin(t * 1.6);
   if (pose === "sit") {
     R.hips.position.y = 0.5;
+    R.hips.rotation.set(-0.06, 0, 0);
     for (const l of R.legs) {
-      l.pivot.rotation.x = -Math.PI / 2;
-      l.knee.rotation.x = Math.PI / 2;
+      l.pivot.rotation.set(-Math.PI / 2 + 0.06, 0, 0);
+      l.knee.rotation.x = Math.PI / 2 - 0.1;
     }
+    R.legs[0].pivot.rotation.z = -0.06;
+    R.legs[1].pivot.rotation.z = 0.06;
+    // forearms resting on the thighs
     R.arms.forEach((a, i) => {
-      a.pivot.rotation.x = -0.6 + Math.sin(t * 1.3 + i) * 0.05;
-      a.knee.rotation.x = -0.5;
-      a.pivot.rotation.z = 0;
+      a.pivot.rotation.set(-0.3 + breathe * 0.015, 0, (i ? 1 : -1) * 0.12);
+      a.knee.rotation.x = -1.05 + Math.sin(t * 1.3 + i) * 0.04;
     });
-    R.hips.rotation.x = 0;
-    R.head.rotation.x = 0.15 + Math.sin(t * 0.7) * 0.05;
+    R.neck.rotation.set(0.12 + Math.sin(t * 0.7) * 0.05, Math.sin(t * 0.23) * 0.25, 0);
+    R.head.rotation.x = 0;
     return;
   }
-  const amp = 0.55 * walk + 0.35 * run;
-  R.hips.position.y = 0.95 + Math.abs(Math.cos(phase * 2.2)) * 0.04 * walk - (crouch ? 0.25 : 0);
-  R.hips.rotation.x = run * 0.18;
-  R.legs[0].pivot.rotation.x = sw * amp;
-  R.legs[1].pivot.rotation.x = -sw * amp;
-  R.legs[0].knee.rotation.x = Math.max(0, -sw) * amp * 1.2 + 0.05;
-  R.legs[1].knee.rotation.x = Math.max(0, sw) * amp * 1.2 + 0.05;
-  const breathe = Math.sin(t * 1.6) * 0.03;
-  R.arms[0].pivot.rotation.x = -sw * amp * 0.8 + breathe;
-  R.arms[0].knee.rotation.x = -0.2 - run * 0.9;
-  R.arms[0].pivot.rotation.z = -0.06;
+  const amp = 0.5 * walk + 0.3 * run;
+  const idle = 1 - walk;
+  R.hips.position.y = 0.95 - Math.abs(Math.sin(w)) * 0.035 * walk + Math.abs(Math.cos(w)) * 0.015 * walk - (crouch ? 0.25 : 0) + breathe * 0.004 * idle;
+  R.hips.position.x = Math.sin(w) * 0.025 * walk + Math.sin(t * 0.35) * 0.012 * idle; // weight shift
+  R.hips.rotation.set(run * 0.2 + (crouch ? 0.25 : 0), sw * 0.12 * walk, -Math.sin(w) * 0.03 * walk);
+  // legs: the swing leg lifts its knee as it comes forward
+  for (let i = 0; i < 2; i++) {
+    const s = i ? -sw : sw;
+    const L = R.legs[i];
+    L.pivot.rotation.set(s * amp - (crouch ? 0.5 : 0), 0, 0);
+    const fwd = Math.max(0, -Math.cos(w) * (i ? -1 : 1)); // peaks mid-swing
+    L.knee.rotation.x = fwd * (0.75 * walk + 0.6 * run) + 0.06 + (crouch ? 0.9 : 0);
+  }
+  R.neck.rotation.set(-run * 0.12, -sw * 0.08 * walk + Math.sin(t * 0.3) * 0.15 * idle, 0);
+  R.head.rotation.x = 0;
+  // arms swing against the legs, held clear of the hips
+  const arm = (i, s) => {
+    const A = R.arms[i];
+    A.pivot.rotation.set(s * amp * 0.85 + breathe * 0.025, 0, (i ? 1 : -1) * (0.1 + run * 0.1));
+    A.knee.rotation.x = -0.18 - Math.max(0, -s) * 0.35 * walk - run * 0.9;
+  };
+  arm(0, -sw);
   if (torch) {
     // flashlight arm held forward
-    R.arms[1].pivot.rotation.x = -1.25 - alert * 0.15;
+    R.arms[1].pivot.rotation.set(-1.25 - alert * 0.15, 0, 0.15);
     R.arms[1].knee.rotation.x = -0.1;
-    R.arms[1].pivot.rotation.z = 0.15;
-  } else {
-    R.arms[1].pivot.rotation.x = sw * amp * 0.8 - breathe;
-    R.arms[1].knee.rotation.x = -0.2 - run * 0.9;
-    R.arms[1].pivot.rotation.z = 0.06;
-  }
-  R.head.rotation.x = 0;
+  } else arm(1, sw);
 }

@@ -447,6 +447,39 @@ export function spriteTexture(kind) {
   const S = 128;
   const c = canvas(S);
   const ctx = c.getContext("2d");
+  if (kind === "portal") {
+    // daylight seen through an open passage: hot core, golden rays, warm rim
+    const g = ctx.createRadialGradient(S / 2, S * 0.55, 2, S / 2, S * 0.55, S * 0.62);
+    g.addColorStop(0, "rgba(255,255,245,1)");
+    g.addColorStop(0.3, "rgba(255,236,170,1)");
+    g.addColorStop(0.7, "rgba(255,180,70,0.95)");
+    g.addColorStop(1, "rgba(200,110,30,0.9)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, S, S);
+    ctx.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      ctx.strokeStyle = "rgba(255,240,190,0.16)";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(S / 2, S * 0.55);
+      ctx.lineTo(S / 2 + Math.cos(a) * S, S * 0.55 + Math.sin(a) * S);
+      ctx.stroke();
+    }
+    return tex(c);
+  }
+  if (kind === "ring") {
+    // soft concentric ripples, scrolled over the portal
+    ctx.globalCompositeOperation = "lighter";
+    for (let r = 8; r < S / 2; r += 13) {
+      ctx.strokeStyle = `rgba(255,248,215,${0.35 * (1 - r / (S / 2))})`;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(S / 2, S / 2, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    return tex(c);
+  }
   if (kind === "flame") {
     const g = ctx.createRadialGradient(S / 2, S * 0.62, 2, S / 2, S * 0.55, S * 0.45);
     g.addColorStop(0, "rgba(255,250,220,1)");

@@ -58,7 +58,7 @@ export function createWorld(container, opts = {}) {
   }
 
   const kit = createKit();
-  const sprites = { flame: spriteTexture("flame"), glow: spriteTexture("glow"), dust: spriteTexture("dust") };
+  const sprites = { flame: spriteTexture("flame"), glow: spriteTexture("glow"), dust: spriteTexture("dust"), portal: spriteTexture("portal"), ring: spriteTexture("ring") };
   const spriteMat = (map, color, opacity = 1) =>
     new THREE.SpriteMaterial({ map, color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
   const flameMat = spriteMat(sprites.flame, 0xffffff);
@@ -422,27 +422,85 @@ export function createWorld(container, opts = {}) {
         const [dc, dr] = DIRS[d];
         if (!solidAt(t.c + dc, t.r + dr) && !holeAt(t.c + dc, t.r + dr)) wallDir = OPPOSITE[d];
       }
+      // Group −z points at the back wall; the player arrives from +z. Three
+      // steps climb to a framed Egyptian portal set into that wall: gold-capped
+      // pillars, a lintel with a winged sun disc, and a doorway of moving
+      // daylight. Everything is a few shared boxes/planes (no lights added).
       const g = new THREE.Group();
-      const lightMat = own(new THREE.MeshBasicMaterial({ map: sprites.glow, color: 0xfff0c8, transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false }));
-      const glow = new THREE.Mesh(kit.plane, lightMat);
-      glow.scale.set(2.6, 3.6, 1);
-      glow.position.set(0, 1.7, -0.98);
-      glow.rotation.y = Math.PI;
-      const core = new THREE.Mesh(kit.plane, own(new THREE.MeshBasicMaterial({ color: 0xfff6e0, toneMapped: false })));
-      core.scale.set(1.5, 2.6, 1);
-      core.position.set(0, 1.3, -0.99);
-      core.rotation.y = Math.PI;
-      g.add(glow, core);
+      const BACK = -CELL / 2; // wall face
+      const STEP = 0.18;
       for (let k = 0; k < 3; k++) {
         const st = new THREE.Mesh(kit.box, kit.stone);
-        st.scale.set(1.5, 0.18 * (k + 1), 0.4);
-        st.position.set(0, 0.09 * (k + 1), -0.4 - k * 0.2);
+        st.scale.set(1.5, STEP * (k + 1), 0.4);
+        st.position.set(0, (STEP * (k + 1)) / 2, -0.2 - k * 0.27);
         g.add(st);
+        const edge = new THREE.Mesh(kit.box, kit.goldDark);
+        edge.scale.set(1.5, 0.025, 0.04);
+        edge.position.set(0, STEP * (k + 1) + 0.012, -0.02 - k * 0.27);
+        g.add(edge);
       }
+      const sill = STEP * 3; // portal starts at the top step
+      const OPEN_W = 1.18, OPEN_H = 2.75;
+      // pillars + gold capitals
+      for (const sx of [-1, 1]) {
+        const pil = new THREE.Mesh(kit.box, kit.stoneDark);
+        pil.scale.set(0.26, OPEN_H + sill, 0.3);
+        pil.position.set(sx * (OPEN_W / 2 + 0.13), (OPEN_H + sill) / 2, BACK + 0.15);
+        g.add(pil);
+        const cap = new THREE.Mesh(kit.box, kit.gold);
+        cap.scale.set(0.34, 0.16, 0.36);
+        cap.position.set(sx * (OPEN_W / 2 + 0.13), sill + OPEN_H - 0.08, BACK + 0.16);
+        g.add(cap);
+      }
+      // lintel + cornice
+      const lintel = new THREE.Mesh(kit.box, kit.stoneDark);
+      lintel.scale.set(OPEN_W + 0.8, 0.42, 0.36);
+      lintel.position.set(0, sill + OPEN_H + 0.21, BACK + 0.18);
+      g.add(lintel);
+      const cornice = new THREE.Mesh(kit.box, kit.goldDark);
+      cornice.scale.set(OPEN_W + 0.96, 0.1, 0.46);
+      cornice.position.set(0, sill + OPEN_H + 0.47, BACK + 0.2);
+      g.add(cornice);
+      // winged sun disc on the lintel
+      const sun = new THREE.Mesh(kit.disc, kit.gold);
+      sun.scale.set(0.15, 0.04, 0.15);
+      sun.rotation.x = Math.PI / 2;
+      sun.position.set(0, sill + OPEN_H + 0.21, BACK + 0.37);
+      g.add(sun);
+      for (const sx of [-1, 1]) {
+        const wing = new THREE.Mesh(kit.box, kit.gold);
+        wing.scale.set(0.42, 0.07, 0.03);
+        wing.rotation.z = sx * 0.12;
+        wing.position.set(sx * 0.36, sill + OPEN_H + 0.24, BACK + 0.37);
+        g.add(wing);
+      }
+      // the doorway of light (faces the player: +z)
+      const portalMat = own(new THREE.MeshBasicMaterial({ map: sprites.portal, toneMapped: false }));
+      const portal = new THREE.Mesh(kit.plane, portalMat);
+      portal.scale.set(OPEN_W, OPEN_H, 1);
+      portal.position.set(0, sill + OPEN_H / 2, BACK + 0.02);
+      g.add(portal);
+      const ringMat = own(new THREE.MeshBasicMaterial({ map: sprites.ring, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+      const ring = new THREE.Mesh(kit.plane, ringMat);
+      ring.scale.set(OPEN_W * 1.6, OPEN_W * 1.6, 1);
+      ring.position.set(0, sill + OPEN_H * 0.55, BACK + 0.03);
+      g.add(ring);
+      // soft halo spilling into the alcove + a light pool on the steps
+      const haloMat = own(new THREE.MeshBasicMaterial({ map: sprites.glow, color: 0xffd890, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+      const halo = new THREE.Mesh(kit.plane, haloMat);
+      halo.scale.set(OPEN_W * 2.6, OPEN_H * 1.5, 1);
+      halo.position.set(0, sill + OPEN_H / 2, BACK + 0.32);
+      g.add(halo);
+      const pool = new THREE.Mesh(kit.plane, haloMat);
+      pool.scale.set(1.9, 1.6, 1);
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.set(0, 0.015, 0.25);
+      g.add(pool);
       const shaft = new THREE.Sprite(own(spriteMat(sprites.glow, 0xfff0c0, 0.35)));
       shaft.scale.set(3, 4, 1);
-      shaft.position.set(0, 1.8, -0.4);
+      shaft.position.set(0, 1.8, -0.2);
       g.add(shaft);
+      g.userData.portal = { ring, halo, haloMat, ringMat };
       g.position.set(x, 0, z);
       g.rotation.y = DIR_YAW[wallDir] + 0;
       // group −z must point at the wall: rotate so forward = wallDir
@@ -1110,7 +1168,17 @@ export function createWorld(container, opts = {}) {
       dustGeo.attributes.position.needsUpdate = true;
     } else dust.visible = false;
 
-    for (const ex of level.exits) ex.children.forEach((c, i) => c.isSprite && (c.material.opacity = 0.3 + Math.sin(time * 1.5 + i) * 0.06));
+    for (const ex of level.exits) {
+      ex.children.forEach((c, i) => c.isSprite && (c.material.opacity = 0.3 + Math.sin(time * 1.5 + i) * 0.06));
+      const pt = ex.userData.portal;
+      if (pt) {
+        pt.ring.rotation.z = time * 0.35;
+        const k = (time * 0.6) % 1;
+        pt.ring.scale.setScalar(0.25 + k * 0.95);
+        pt.ringMat.opacity = 0.9 * (1 - k);
+        pt.haloMat.opacity = 0.5 + Math.sin(time * 2) * 0.08;
+      }
+    }
 
     renderer.render(scene, camera);
   }
