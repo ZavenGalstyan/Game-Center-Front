@@ -15,12 +15,20 @@ const FENCE_H = 1.78;
 const PLATFORM_H = 1.05;
 
 /* ---------------------------------------------------------------- textures */
-function canvasTex(w, h, draw, { repeat = null, srgb = true, aniso = 8 } = {}) {
-  const c = document.createElement("canvas");
+const MAX_TEX = 1024; // GPU texture cap: art is drawn at full size, then downscaled once
+function canvasTex(w, h, draw, { repeat = null, srgb = true, aniso = 4 } = {}) {
+  let c = document.createElement("canvas");
   c.width = w;
   c.height = h;
   const g = c.getContext("2d");
   draw(g, w, h);
+  if (w > MAX_TEX) {
+    const small = document.createElement("canvas");
+    small.width = MAX_TEX;
+    small.height = Math.max(1, Math.round((h * MAX_TEX) / w));
+    small.getContext("2d").drawImage(c, 0, 0, small.width, small.height);
+    c = small;
+  }
   const t = new THREE.CanvasTexture(c);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = aniso;
@@ -429,7 +437,7 @@ export function buildArena(A, { quality = "high", renderer } = {}) {
     const fence = new THREE.Mesh(fg, fm);
     fence.position.set(mid.x, 0.06 + (FENCE_H - 0.12) / 2, mid.z);
     fence.rotation.y = -ang;
-    fence.castShadow = quality === "high";
+    fence.castShadow = false; // the cage mesh in the shadow pass was the costliest caster
     group.add(fence);
     for (const [y, r] of [
       [FENCE_H, 1],
@@ -511,17 +519,17 @@ export function buildArena(A, { quality = "high", renderer } = {}) {
   key.position.set(0, 9.5, 0.6);
   key.target.position.set(0, 0, 0);
   key.castShadow = quality !== "low";
-  const sm = quality === "high" ? 2048 : 1024;
+  const sm = quality === "high" ? 1024 : 512;
   key.shadow.mapSize.set(sm, sm);
   key.shadow.bias = -0.00012;
   key.shadow.normalBias = 0.02;
   key.shadow.camera.near = 4;
   key.shadow.camera.far = 14;
-  key.shadow.radius = 4;
+  key.shadow.radius = 2;
   lights.add(key, key.target);
   const rimLights = [];
   // fixtures beyond these are emissive-only: every real light costs per-pixel shading
-  const corners = Math.min(A.spots, quality === "high" ? 4 : 2);
+  const corners = Math.min(A.spots, 2);
   for (let i = 0; i < corners; i++) {
     const a = (i / corners) * TAU + 0.2;
     const s = new THREE.SpotLight(i % 2 ? A.rim[0] : A.rim[1], A.keyIntensity * 0.32, 26, 0.45, 0.7, 1.7);

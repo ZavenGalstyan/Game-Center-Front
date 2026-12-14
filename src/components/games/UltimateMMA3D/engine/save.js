@@ -16,7 +16,7 @@ export const SAVE_KEY = "ultimate-mma-3d-save";
 export const SETTINGS_KEY = "ultimate-mma-3d-settings";
 export const SAVE_VERSION = 1;
 
-export const DEFAULT_SETTINGS = { v: 1, difficulty: "normal", quality: "high", roundTime: 120, master: 0.9, sfx: 1, crowd: 0.8, hints: true, touch: "auto" };
+export const DEFAULT_SETTINGS = { v: 1, difficulty: "normal", quality: "medium", roundTime: 120, master: 0.9, sfx: 1, crowd: 0.8, hints: true, touch: "auto" };
 const DEFAULT_SAVE = () => ({ v: SAVE_VERSION, career: null, tournament: null, records: { qfWins: 0, qfLosses: 0, tournaments: 0, trainingDone: [] }, lastQuick: null });
 
 function read(key, storage) {

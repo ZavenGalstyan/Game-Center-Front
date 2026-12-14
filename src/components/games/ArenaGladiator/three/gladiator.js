@@ -23,6 +23,7 @@ import { handPose, kickSegment } from "../engine/pose.js";
 import { localToWorld, dirToWorld, clamp, wrap } from "../engine/math.js";
 import { buildWeaponMesh, buildShieldMesh, disposeShield, matOf } from "./weapons3d.js";
 import { leatherTexture, scaleTexture } from "./textures.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 const V2 = (x, y) => new THREE.Vector2(x, y);
 function lathe(pts, seg = 16, sx = 1, sz = 1, phiStart = 0, phiLen = Math.PI * 2) {
@@ -70,16 +71,21 @@ function geo() {
     knuckles: ellipsoid(0.05, 0.024, 0.036, 12, 8),
     thumb: ellipsoid(0.017, 0.034, 0.017, 8, 6),
     neck: lathe([[0.066, -0.02], [0.064, 0.06], [0.058, 0.13], [0.001, 0.13]], 14, 1, 0.95),
-    trap: ellipsoid(0.17, 0.06, 0.09, 16, 10),
+    trap: ellipsoid(0.2, 0.072, 0.1, 16, 10),
+    lats: ellipsoid(0.175, 0.17, 0.085, 16, 10), // upper back: blends shoulders into the torso
+    kneeJoint: new THREE.SphereGeometry(0.062, 14, 10), // bridges thigh → shin at any bend
+    elbowJoint: new THREE.SphereGeometry(0.056, 12, 8), // bridges upper arm → forearm
+    wristJoint: new THREE.SphereGeometry(0.043, 10, 8),
+    browRidge: ellipsoid(0.08, 0.018, 0.03, 14, 8),
+    lip: ellipsoid(0.026, 0.008, 0.01, 10, 6),
     skull: ellipsoid(0.105, 0.128, 0.12, 26, 18),
     jaw: ellipsoid(0.09, 0.075, 0.095, 18, 12),
     cheek: ellipsoid(0.03, 0.024, 0.02, 10, 8),
     nose: ellipsoid(0.018, 0.03, 0.024, 10, 8),
     ear: ellipsoid(0.016, 0.03, 0.013, 10, 8),
-    eyeW: new THREE.SphereGeometry(0.016, 12, 10),
-    pupil: new THREE.SphereGeometry(0.009, 10, 8),
+    eyeW: new THREE.SphereGeometry(0.014, 12, 10),
+    pupil: new THREE.SphereGeometry(0.0075, 10, 8),
     brow: new THREE.BoxGeometry(0.042, 0.012, 0.016),
-    mouth: new THREE.BoxGeometry(0.036, 0.008, 0.008),
     hairCap: new THREE.SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.5),
     beard: new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55),
     lock: new THREE.CylinderGeometry(0.02, 0.012, 0.16, 6),
@@ -117,7 +123,9 @@ export function buildGladiator(look, equip, { shadows = true } = {}) {
   const scale = matOf(L.metal, 0.4, 0.75, { map: scaleTexture(L.metal) });
   const hairMat = matOf(L.hairColor, 0.92);
   const dark = matOf("#1a1411", 0.5);
-  const white = matOf("#f2efe8", 0.3);
+  const white = matOf("#ece6dc", 0.35);
+  const iris = matOf("#2b1d14", 0.25);
+  const lipMat = matOf("#9a5a48", 0.55);
 
   const all = [];
   const add = (parent, g, m, pos = null, rot = null, scl = null, tag = null) => {
@@ -175,7 +183,8 @@ export function buildGladiator(look, equip, { shadows = true } = {}) {
   } else {
     add(chest, G.strap, leather, [0.0, 0.26, 0.0], [0.0, Math.PI * 0.5, 0.75], [1.05 * bk, 1, 0.75 * bk]);
   }
-  add(chest, G.trap, skin, [0, 0.43, -0.02], null, [bk, 1, 1]);
+  add(chest, G.trap, skin, [0, 0.425, -0.015], null, [bk, 1, 1]);
+  add(chest, G.lats, skin, [0, 0.31, -0.075], null, [bk, 1, bk]);
   add(chest, G.neck, skin, [0, 0.44, 0.0]);
 
   /* --------------------------------------------------------------- head */
@@ -191,13 +200,17 @@ export function buildGladiator(look, equip, { shadows = true } = {}) {
   addH(G.nose, skin, [0, -0.012, 0.115], [0.3, 0, 0]);
   for (const s of [-1, 1]) {
     addH(G.ear, skin, [s * 0.104, -0.006, -0.004]);
-    addH(G.cheek, skin, [s * 0.05, -0.03, 0.084]);
-    addH(G.eyeW, white, [s * 0.039, 0.012, 0.098]);
-    addH(G.pupil, dark, [s * 0.039, 0.012, 0.11]);
-    addH(G.brow, hairMat, [s * 0.04, 0.04, 0.106], [0.15, 0, s * -0.12]);
+    addH(G.cheek, skin, [s * 0.05, -0.026, 0.074], null, [0.9, 0.8, 0.8]);
+    // almond eyes set under the brow ridge: white + dark iris
+    addH(G.eyeW, white, [s * 0.038, 0.01, 0.1035], null, [1.15, 0.78, 0.62]);
+    addH(G.pupil, iris, [s * 0.038, 0.01, 0.1115], null, [1, 1, 0.5]);
+    addH(G.brow, hairMat, [s * 0.04, 0.034, 0.108], [0.15, 0, s * -0.1], [1.05, 0.8, 0.8]);
   }
-  addH(G.mouth, matOf("#6a3a2c", 0.6), [0, -0.072, 0.104]);
-  if (L.beard) addH(G.beard, hairMat, [0, -0.03, 0.012], null, [0.096, 0.108, 0.106]);
+  addH(G.browRidge, skin, [0, 0.036, 0.086]);
+  if (L.beard) addH(G.beard, hairMat, [0, -0.036, 0.006], null, [0.1, 0.11, 0.112]);
+  // lips sit in front of the beard so it reads as a beard, not a band across the mouth
+  addH(G.lip, lipMat, [0, -0.07, L.beard ? 0.116 : 0.106]);
+  addH(G.lip, lipMat, [0, -0.079, L.beard ? 0.114 : 0.104], null, [0.85, 1.1, 1]);
   const helmet = L.helmet || "none";
   if (helmet === "none" || helmet === "brim" || helmet === "cap") {
     const cap = (sx, sy, sz, y = 0.008, z = -0.006, tilt = -0.42) => addH(G.hairCap, hairMat, [0, y, z], [tilt, 0, 0], [sx, sy, sz]);
@@ -216,7 +229,8 @@ export function buildGladiator(look, equip, { shadows = true } = {}) {
       cap(0.118, 0.145, 0.132);
       for (let i = 0; i < 12; i++) {
         const a = (i / 12) * Math.PI * 2;
-        addH(G.lock, hairMat, [Math.cos(a) * 0.1, 0.02, Math.sin(a) * 0.1 - 0.01], [Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5], [1, 0.7, 1]);
+        if (Math.sin(a) > 0.55) continue; // keep the face clear
+        addH(G.lock, hairMat, [Math.cos(a) * 0.098, -0.01, Math.sin(a) * 0.098 - 0.012], [Math.sin(a) * 0.22, 0, -Math.cos(a) * 0.22], [1.1, 0.55, 1.1]);
       }
     } else cap(0.112, 0.138, 0.126);
   }
@@ -267,10 +281,12 @@ export function buildGladiator(look, equip, { shadows = true } = {}) {
     addA(sh, G.delt, skin, [-sx * 0.012, -0.004, 0], null, [bk, 1, bk]);
     const upper = grp(sh);
     addA(upper, G.upperArm, skin, null, null, [bk, 1, bk]);
-    addA(upper, G.elbow, skin, [0, -BODY.upperArm, -0.04]);
+    addA(upper, G.elbow, skin, [0, -BODY.upperArm, -0.035], null, [0.8, 0.8, 0.8]);
+    addA(upper, G.elbowJoint, skin, [0, -BODY.upperArm, 0], null, [bk, 1, bk]);
     const fore = grp(upper, [0, -BODY.upperArm, 0]);
     addA(fore, G.foreArm, skin, null, null, [bk, 1, bk]);
     addA(fore, G.bracer, leather, null, null, [bk, 1, bk]);
+    addA(fore, G.wristJoint, skin, [0, -BODY.foreArm + 0.045, 0]);
     const hand = grp(fore, [0, -BODY.foreArm, 0]);
     addA(hand, G.fist, matOf(L.skin, 0.62), [0, 0.0, 0.0]);
     addA(hand, G.knuckles, matOf(L.skin, 0.62), [0, -0.035, 0.02]);
@@ -298,7 +314,8 @@ export function buildGladiator(look, equip, { shadows = true } = {}) {
     add(thigh, G.thigh, skin, null, null, [bk, 1, bk]);
     const shin = grp(thigh, [0, -BODY.thigh, 0]);
     add(shin, G.shin, skin);
-    add(shin, G.knee, skin, [0, 0.0, 0.052]);
+    add(shin, G.kneeJoint, skin, [0, 0.005, 0], null, [bk, 1, bk]);
+    add(shin, G.knee, skin, [0, 0.0, 0.028], null, [0.85, 0.85, 0.85]);
     if (armor === "light") {
       for (let i = 0; i < 4; i++) add(shin, G.wrap, cloth, [0, -0.2 - i * 0.05, 0]);
     } else {
@@ -331,16 +348,158 @@ export function buildGladiator(look, equip, { shadows = true } = {}) {
     root.add(shield);
   }
 
+  // Every part is rigid within its bone group → merge same-material parts per
+  // group: ~130 meshes per gladiator become ~35 draw calls (×2 with shadows).
+  const ownGeos = [];
+  const bones = [pelvis, chest, head, ...["R", "L"].flatMap((sd) => [arms[sd].sh, arms[sd].upper, arms[sd].fore, arms[sd].hand]), ...["R", "L"].flatMap((sd) => [legs[sd].thigh, legs[sd].shin, legs[sd].foot])];
+  for (const b of bones) mergeChildren(b, ownGeos);
+  const meshesOf = (...gs) => gs.flatMap((g) => g.children.filter((c) => c.isMesh));
+  headMeshes.length = 0;
+  headMeshes.push(...meshesOf(head));
+  for (const sd of ["R", "L"]) arms[sd].meshes = meshesOf(arms[sd].sh, arms[sd].upper, arms[sd].fore, arms[sd].hand);
+  all.length = 0;
+  scaler.traverse((o) => o.isMesh && all.push(o));
+
   const rig = {
     root, body, scaler, pelvis, spine, chest, head, arms, legs, weapons, shield, all, headMeshes,
-    look: L, equip, gait: null, scale: sc, fp: false,
+    look: L, equip, gait: null, scale: sc, fp: false, ownGeos,
   };
   root.userData.rig = rig;
   return rig;
 }
 
+/** Merge a group's direct child meshes that share a material (geometry baked to the group's space). */
+function mergeChildren(group, ownGeos) {
+  const byMat = new Map();
+  for (const c of group.children) {
+    if (!c.isMesh) continue;
+    const list = byMat.get(c.material) || [];
+    list.push(c);
+    byMat.set(c.material, list);
+  }
+  for (const [mat, list] of byMat) {
+    if (list.length < 2) continue;
+    const geos = list.map((m) => {
+      m.updateMatrix();
+      const g = m.geometry.clone();
+      g.applyMatrix4(m.matrix);
+      for (const k of Object.keys(g.attributes)) if (k !== "position" && k !== "normal" && k !== "uv") g.deleteAttribute(k);
+      return g;
+    });
+    const merged = mergeGeometries(geos, false);
+    geos.forEach((g) => g.dispose());
+    if (!merged) continue;
+    ownGeos.push(merged);
+    const mesh = new THREE.Mesh(merged, mat);
+    mesh.castShadow = list[0].castShadow;
+    for (const m of list) group.remove(m);
+    group.add(mesh);
+  }
+}
+
+/* ======================================================================
+   Blood that stays on the body: up to MAX_SPLATS flattened blots stuck to
+   the bone group that was hit, drawn as ONE InstancedMesh per gladiator.
+   Matrices are refreshed after posing (a few multiplies per splat).
+   ====================================================================== */
+const MAX_SPLATS = 48;
+let splatGeo = null;
+let splatMat = null;
+const _sm = new THREE.Matrix4();
+const _sInv = new THREE.Matrix4();
+const _sP = new THREE.Vector3();
+const _sN = new THREE.Vector3();
+const _sQ = new THREE.Quaternion();
+const _sS = new THREE.Vector3();
+const _zAxis = new THREE.Vector3(0, 0, 1);
+const _zero = new THREE.Matrix4().makeScale(0, 0, 0);
+
+function splatCandidates(rig) {
+  if (rig.splatParts) return rig.splatParts;
+  // [group, local centre, radial (limb) or spherical, hidden in first person]
+  const parts = [
+    [rig.chest, [0, 0.25, 0], false, false],
+    [rig.pelvis, [0, -0.05, 0], false, false],
+    [rig.head, [0, 0, 0], false, true],
+  ];
+  for (const sd of ["R", "L"]) {
+    parts.push([rig.arms[sd].upper, [0, -0.15, 0], true, true], [rig.arms[sd].fore, [0, -0.13, 0], true, true]);
+    parts.push([rig.legs[sd].thigh, [0, -0.22, 0], true, false], [rig.legs[sd].shin, [0, -0.2, 0], true, false]);
+  }
+  rig.splatParts = parts.map(([g, c, radial, fp]) => ({ g, c: new THREE.Vector3(...c), radial, fp }));
+  return rig.splatParts;
+}
+
+/** Stick `n` blood blots on the body part nearest the world-space hit point. */
+export function addBloodSplats(rig, point, n = 2, size = 1) {
+  if (!splatGeo) {
+    splatGeo = new THREE.SphereGeometry(1, 10, 6);
+    splatMat = new THREE.MeshStandardMaterial({ color: "#5a080a", roughness: 0.32, metalness: 0 });
+  }
+  if (!rig.splats) {
+    const mesh = new THREE.InstancedMesh(splatGeo, splatMat, MAX_SPLATS);
+    mesh.frustumCulled = false;
+    mesh.count = 0;
+    rig.root.add(mesh);
+    rig.splats = { mesh, list: [], next: 0 };
+  }
+  rig.root.updateMatrixWorld(true);
+  _sP.set(point.x, point.y, point.z);
+  let best = null;
+  let bd = Infinity;
+  for (const c of splatCandidates(rig)) {
+    _sN.copy(c.c);
+    c.g.localToWorld(_sN);
+    const d = _sN.distanceToSquared(_sP);
+    if (d < bd) {
+      bd = d;
+      best = c;
+    }
+  }
+  const S = rig.splats;
+  for (let i = 0; i < n; i++) {
+    const local = best.g.worldToLocal(_sP.clone().set(point.x, point.y, point.z));
+    // scatter around the impact, then push onto the surface along the outward normal
+    local.x += (Math.random() - 0.5) * 0.08;
+    local.y += (Math.random() - 0.5) * 0.1;
+    local.z += (Math.random() - 0.5) * 0.08;
+    if (best.radial) _sN.set(local.x, 0, local.z);
+    else _sN.subVectors(local, best.c);
+    if (_sN.lengthSq() < 1e-6) _sN.set(0, 0, 1);
+    _sN.normalize();
+    const r = best.radial ? 0.07 : best.g === rig.head ? 0.1 : 0.17;
+    if (best.radial) local.set(_sN.x * r * 0.86, local.y, _sN.z * r * 0.86);
+    else local.copy(best.c).addScaledVector(_sN, r * 0.9);
+    _sQ.setFromUnitVectors(_zAxis, _sN);
+    const k = (0.034 + Math.random() * 0.04) * size * (best.radial ? 0.6 : 1); // thin limbs: smaller blots hug the curve
+    _sS.set(k * (0.8 + Math.random() * 0.6), k * (0.8 + Math.random() * 0.9), k * 0.2);
+    const entry = { g: best.g, fp: best.fp, m: new THREE.Matrix4().compose(local, _sQ, _sS) };
+    if (S.list.length < MAX_SPLATS) S.list.push(entry);
+    else {
+      S.list[S.next] = entry;
+      S.next = (S.next + 1) % MAX_SPLATS;
+    }
+  }
+  S.mesh.count = S.list.length;
+}
+
+function updateBloodSplats(rig) {
+  const S = rig.splats;
+  if (!S || !S.list.length) return;
+  rig.root.updateMatrixWorld(true);
+  _sInv.copy(rig.root.matrixWorld).invert();
+  for (let i = 0; i < S.list.length; i++) {
+    const e = S.list[i];
+    if (rig.fp && e.fp) S.mesh.setMatrixAt(i, _zero); // own head / arms are hidden in first person
+    else S.mesh.setMatrixAt(i, _sm.multiplyMatrices(_sInv, e.g.matrixWorld).multiply(e.m));
+  }
+  S.mesh.instanceMatrix.needsUpdate = true;
+}
+
 export function disposeGladiator(rig) {
   if (!rig) return;
+  if (rig.splats) rig.splats.mesh.dispose();
+  for (const g of rig.ownGeos || []) g.dispose();
   disposeShield(rig.shield);
   rig.root.removeFromParent();
 }
@@ -483,6 +642,8 @@ export function poseGladiator(rig, f, dt, ctx = {}) {
   let bodyShiftZ = 0;
   let bodyRoll = 0;
   let bodyPitch = 0;
+  let headHit = 0;
+  let headHitSide = 0;
   if (act && act.type === "attack") {
     const tot = act.startup + act.active + act.recovery;
     const p = act.t / tot;
@@ -514,9 +675,22 @@ export function poseGladiator(rig, f, dt, ctx = {}) {
     const p = clamp(act.t / act.dur, 0, 1);
     const s = Math.sin(Math.min(1, p * 1.4) * Math.PI);
     const big = act.type === "stagger" || act.heavy ? 1 : 0.6;
-    lean -= 0.35 * s * big;
-    twist += (act.reason === "parried" ? 0.35 : 0.15) * s * big;
-    roll += 0.1 * s * big;
+    if (act.type === "hurt" && act.dir !== undefined) {
+      // react AWAY from the blow: lean / roll / twist along the push direction
+      const px = Math.sin(act.dir);
+      const pz = Math.cos(act.dir);
+      const pf = px * _fw.x + pz * _fw.z; // + = pushed forward
+      const pr = px * _rt.x + pz * _rt.z; // + = pushed to the right
+      lean += (pf * 0.38 - 0.08) * s * big;
+      roll += -pr * 0.2 * s * big;
+      twist += pr * 0.25 * s * big;
+      headHit = (act.part === "head" ? 1 : 0.35) * s * big;
+      headHitSide = pr;
+    } else {
+      lean -= 0.35 * s * big;
+      twist += (act.reason === "parried" ? 0.35 : 0.15) * s * big;
+      roll += 0.1 * s * big;
+    }
     crouch += 0.05 * s;
   } else if (act && act.type === "blockstun") {
     lean -= 0.12 * Math.sin(clamp(act.t / act.dur, 0, 1) * Math.PI);
@@ -559,7 +733,8 @@ export function poseGladiator(rig, f, dt, ctx = {}) {
     const rel = clamp(wrap(yawTo - yaw), -1.1, 1.1);
     G.headYaw += (rel - G.headYaw) * Math.min(1, dt * 8);
   } else G.headYaw *= 0.9;
-  rig.head.rotation.set(-G.lean * 0.5 + (f.defeated ? 0.5 : 0), G.headYaw - G.twist * 0.9, -G.roll * 0.3);
+  // head snaps back / sideways on a hit (fast in, eased out by the act curve)
+  rig.head.rotation.set(-G.lean * 0.5 + (f.defeated ? 0.5 : 0) - headHit * 0.3, G.headYaw - G.twist * 0.9 + headHitSide * headHit * 0.35, -G.roll * 0.3 - headHitSide * headHit * 0.2);
   rig.root.updateMatrixWorld(true);
 
   /* ------------------------------------------------ legs (planted feet) */
@@ -665,6 +840,7 @@ export function poseGladiator(rig, f, dt, ctx = {}) {
   /* ------------------------------------------------ arms + weapons (engine pose) */
   if (rig.fp) return; // first person: the view model owns hands and weapons
   poseArmsAndWeapons(rig, f, dt);
+  updateBloodSplats(rig);
 }
 
 const _kA = { x: 0, y: 0, z: 0 };

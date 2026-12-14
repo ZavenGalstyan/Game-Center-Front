@@ -8,9 +8,11 @@
  * before every step, and renders fighters interpolated between the last two
  * sim states. React is never updated from here per frame; the shell polls.
  *
- * Quality presets:  low    no shadows, ≤0.75 px ratio, thin crowd
- *                   medium 1024² shadows, ≤1.25 px ratio
- *                   high   2048² soft shadows, ≤2 px ratio, MSAA + subtle bloom
+ * Quality presets (tuned for a stable frame rate over eye candy — no
+ * post-processing on any preset, one shadow-casting light):
+ *                   low    no shadows, ≤0.75 px ratio, thin crowd
+ *                   medium 512² shadows, ≤1 px ratio
+ *                   high   1024² shadows, ≤1.5 px ratio, MSAA
  */
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -29,7 +31,8 @@ import { createDirector } from "./camera.js";
 import { createFx } from "./fx.js";
 import { loadReferee, createReferee } from "./referee.js";
 
-const PR = { low: 0.75, medium: 1.25, high: 2 };
+const PR = { low: 0.75, medium: 1, high: 1.5 };
+const ENABLE_BLOOM = false;
 
 export function createWorld(host, { quality = "high", test = false } = {}) {
   const canvas = document.createElement("canvas");
@@ -40,7 +43,7 @@ export function createWorld(host, { quality = "high", test = false } = {}) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.92;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.05, 220);
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -94,7 +97,9 @@ export function createWorld(host, { quality = "high", test = false } = {}) {
     }
     composer = null;
     bloom = null;
-    if (q !== "high") return;
+    // Bloom (half-float MSAA target + mip chain) cost more than everything else in
+    // the frame and caused stutter on mid-range GPUs → disabled on every preset.
+    if (!ENABLE_BLOOM || q !== "high") return;
     const rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 });
     composer = new EffectComposer(renderer, rt);
     composer.addPass(new RenderPass(scene, camera));
@@ -264,6 +269,13 @@ export function createWorld(host, { quality = "high", test = false } = {}) {
   /* ------------------------------------------------------------ per-frame */
   const tmpA = new THREE.Vector3();
   const tmpB = new THREE.Vector3();
+  const tmpF = new THREE.Vector3();
+  const shadowSpots = [
+    { x: 0, z: 0, sx: 0.9, sz: 0.9, yaw: 0 },
+    { x: 0, z: 0, sx: 0.9, sz: 0.9, yaw: 0 },
+  ];
+  const NO_SPOTS = [{ x: 99, z: 99, sx: 0, sz: 0 }, { x: 99, z: 99, sx: 0, sz: 0 }];
+  const SHOWCASE_SPOTS = [{ x: 0, z: 0, sx: 0.9, sz: 0.9 }, { x: 99, z: 99, sx: 0, sz: 0 }];
 
   function stepSim(dt) {
     if (!match || paused || replay) return;
@@ -292,6 +304,12 @@ export function createWorld(host, { quality = "high", test = false } = {}) {
       while (d < -Math.PI) d += Math.PI * 2;
       v.rig.root.position.set(v.prev.x + (f.pos.x - v.prev.x) * alpha, 0, v.prev.z + (f.pos.z - v.prev.z) * alpha);
       v.rig.root.rotation.y = v.prev.yaw + d * alpha;
+      // visual-only spacing in the clinch so chests / knees don't interpenetrate (sim untouched)
+      if (match.clinch && !match.ground && !match.sub) {
+        const ry = v.rig.root.rotation.y;
+        v.rig.root.position.x -= Math.sin(ry) * 0.035;
+        v.rig.root.position.z -= Math.cos(ry) * 0.035;
+      }
       if (!replay) {
         const T = targetsFor(f, match, assets.clips);
         v.anim.update(T, dt * (match.slowT > 0 ? match.slowmo : 1) * (match.hitstop > 0 ? 0.3 : 1));
@@ -408,13 +426,20 @@ export function createWorld(host, { quality = "high", test = false } = {}) {
       if (replay) ctx.focus = replay.focus;
       if (director.mode === "victory" && match.result) {
         const w = match.f[match.result.winner] || match.f[0];
-        ctx.focus = new THREE.Vector3(w.pos.x, 0, w.pos.z);
+        ctx.focus = tmpF.set(w.pos.x, 0, w.pos.z);
       }
-      fx.update(dt, views.map((v) => {
+      for (let i = 0; i < views.length && i < 2; i++) {
+        const v = views[i];
         const f = match.f[v.side];
         const lying = match.ground || f.act.type === "down" || f.act.type === "ko" || match.sub;
-        return { x: v.rig.root.position.x, z: v.rig.root.position.z, sx: lying ? 1.0 : 0.9, sz: lying ? 1.9 : 0.9, yaw: v.rig.root.rotation.y };
-      }));
+        const s = shadowSpots[i];
+        s.x = v.rig.root.position.x;
+        s.z = v.rig.root.position.z;
+        s.sx = lying ? 1.0 : 0.9;
+        s.sz = lying ? 1.9 : 0.9;
+        s.yaw = v.rig.root.rotation.y;
+      }
+      fx.update(dt, shadowSpots);
       if (arena) {
         const fA = match.f[0];
         const fB = match.f[1];
@@ -426,8 +451,8 @@ export function createWorld(host, { quality = "high", test = false } = {}) {
       showcaseView.anim.update([{ clip: showcaseView.pose, w: 1, speed: 1 }], dt);
       ctx.focus = showcaseView.rig.root.position;
       ctx.zoom = W / H < 1.2 ? 3.6 : 2.7;
-      fx.update(dt, [{ x: 0, z: 0, sx: 0.9, sz: 0.9 }, { x: 99, z: 99, sx: 0, sz: 0 }]);
-    } else fx.update(dt, [{ x: 99, z: 99, sx: 0, sz: 0 }, { x: 99, z: 99, sx: 0, sz: 0 }]);
+      fx.update(dt, SHOWCASE_SPOTS);
+    } else fx.update(dt, NO_SPOTS);
     // menus put their panels on the left: frame the showcased fighter right of centre
     if (showcaseView && !match && W / H >= 1.2) camera.setViewOffset(W, H, -W * 0.2, 0, W, H);
     else if (camera.view?.enabled) camera.clearViewOffset();
