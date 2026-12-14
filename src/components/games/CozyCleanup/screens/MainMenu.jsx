@@ -1,14 +1,11 @@
 /**
- * Cozy Cleanup — Main Menu. A real 3D scene (see three/MenuScene3D.jsx —
- * additive only, doesn't touch gameplay's Scene3D/CameraRig3D/Gameplay3D)
- * behind a small floating glass-panel UI, replacing the old flat 2D
- * before/after illustration. Clicking Play does a brief fade before
- * handing off to the (untouched) existing 3D gameplay screen.
+ * Cozy Cleanup — Main Menu. The finished, tidy version of the first room
+ * (the same illustrated 2.5D stage the gameplay uses — see
+ * components/BeforeAfter.jsx `Snapshot`) sits behind a small floating
+ * panel. Pure DOM/SVG, no WebGL, so the menu is instant and costs nothing.
  */
-import { useCallback, useRef, useState } from "react";
-import { Canvas } from "@react-three/fiber";
-import * as THREE from "three";
-import MenuScene3D from "../three/MenuScene3D.jsx";
+import { useCallback, useState } from "react";
+import { Snapshot } from "../components/BeforeAfter.jsx";
 import { getRoom, TOTAL_LEVELS } from "../data/rooms.js";
 import { sfx } from "../engine/sound.js";
 import "./MainMenu3D.css";
@@ -23,9 +20,7 @@ export default function MainMenu({ state, soundEnabled, onPlay, onRooms, onColle
     if (!state.rooms[id]?.completed) { bestNext = id; break; }
     bestNext = id;
   }
-  const particleApi = useRef(null);
   const [leaving, setLeaving] = useState(false);
-  const graphics = state.settings.graphics;
 
   const go = (fn) => () => { if (leaving) return; sfx.ui(soundEnabled); fn(); };
 
@@ -36,27 +31,12 @@ export default function MainMenu({ state, soundEnabled, onPlay, onRooms, onColle
     setTimeout(() => onPlay(bestNext), 480);
   }, [leaving, soundEnabled, onPlay, bestNext]);
 
-  const dpr = graphics === "low" ? [0.75, 1] : graphics === "medium" ? [1, 1.5] : [1, 2];
-  const onCreated = useCallback(({ gl }) => {
-    gl.shadowMap.enabled = graphics !== "low";
-    gl.shadowMap.type = graphics === "high" ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
-    gl.toneMapping = THREE.ACESFilmicToneMapping;
-    gl.toneMappingExposure = 1.08;
-    gl.outputColorSpace = THREE.SRGBColorSpace;
-  }, [graphics]);
-
   return (
     <div className={`cc3d-menu${leaving ? " cc3d-menu--leaving" : ""}`}>
-      <div className="cc3d-menu__canvas">
-        <Canvas
-          dpr={dpr}
-          shadows={graphics !== "low"}
-          gl={{ antialias: graphics !== "low", powerPreference: "high-performance" }}
-          camera={{ fov: 46, near: 0.1, far: 60 }}
-          onCreated={onCreated}
-        >
-          <MenuScene3D room={room} particleApi={particleApi} graphics={graphics} />
-        </Canvas>
+      <div className="cc3d-menu__canvas cc-menu-room" aria-hidden="true">
+        <div className="cc-menu-room__frame">
+          <Snapshot room={room} before={false} />
+        </div>
       </div>
 
       <div className="cc3d-menu__vignette" aria-hidden="true" />

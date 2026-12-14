@@ -22,20 +22,21 @@ const STEPS = [
 
 const STEP_TRANSFORM = ["none", "scaleX(0.72)", "scaleX(0.72) scaleY(0.72) translateY(8%)", "scaleX(0.5) scaleY(0.42) translateY(14%)"];
 
-export default function ClothFold({ id, kind, color, box, tool = "hand", containerRef, soundEnabled = true, disabled = false, onFolded }) {
+export default function ClothFold({ id, kind, color, box, tool = "hand", containerRef, soundEnabled = true, disabled = false, onFolded, onAutoTool }) {
   const [step, setStep] = useState(0);
   const [handlePos, setHandlePos] = useState(null);
   const dragRef = useRef(null);
   const wrapRef = useRef(null);
 
   const onHandleDown = useCallback((e) => {
-    if (disabled || step >= 3 || tool !== "hand") return;
+    if (disabled || step >= 3) return;
+    if (tool !== "hand") { if (!onAutoTool) return; onAutoTool("hand"); }
     e.preventDefault();
     e.stopPropagation();
     try { e.target.setPointerCapture(e.pointerId); } catch { /* ignore */ }
     dragRef.current = { startClientX: e.clientX, startClientY: e.clientY };
     setHandlePos(STEPS[step].from);
-  }, [disabled, step, tool]);
+  }, [disabled, step, tool, onAutoTool]);
 
   const onHandleMove = useCallback((e) => {
     if (!dragRef.current || !wrapRef.current) return;

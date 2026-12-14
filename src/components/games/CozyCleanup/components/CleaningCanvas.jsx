@@ -43,6 +43,7 @@ export default function CleaningCanvas({
   onProgress,
   onComplete,
   onParticle,
+  onAutoTool,
   style,
 }) {
   const canvasRef = useRef(null);
@@ -89,6 +90,8 @@ export default function CleaningCanvas({
     const now = performance.now();
     if (!force && now - lastPushRef.current < 90) return;
     lastPushRef.current = now;
+    // Once done, stay done — a late pointer-up must not report raw coverage again.
+    if (completedRef.current) { onProgress?.(id, 100); return; }
     const pct = clampPct(gridAverage(gridRef.current));
     onProgress?.(id, pct);
     if (!completedRef.current && pct >= COVERAGE_COMPLETE_THRESHOLD) {
@@ -120,7 +123,9 @@ export default function CleaningCanvas({
   }, [radius, dabAmount, eraseAlpha]);
 
   const getNorm = useCallback((e) => {
-    const rect = canvasRef.current.getBoundingClientRect();
+    const c = canvasRef.current;
+    if (!c) return [0, 0];
+    const rect = c.getBoundingClientRect();
     const nx = (e.clientX - rect.left) / rect.width;
     const ny = (e.clientY - rect.top) / rect.height;
     return [Math.max(0, Math.min(1, nx)), Math.max(0, Math.min(1, ny))];
@@ -143,7 +148,12 @@ export default function CleaningCanvas({
 
   const onPointerDown = useCallback((e) => {
     if (disabled || completedRef.current) return;
-    if (!accepts.includes(tool)) return;
+    if (!accepts.includes(tool)) {
+      // Smart tool: pressing on this surface picks the tool it needs.
+      if (!onAutoTool) return;
+      toolRef.current = accepts[0];
+      onAutoTool(accepts[0]);
+    }
     e.preventDefault();
     try { canvasRef.current.setPointerCapture(e.pointerId); } catch { /* ignore */ }
     activeRef.current = true;
@@ -153,7 +163,7 @@ export default function CleaningCanvas({
     pushProgress(false);
     if (loopKind) loopRef.current.start(soundRef.current);
     else maybePuff(nx, ny);
-  }, [disabled, accepts, tool, getNorm, doDab, pushProgress, loopKind, maybePuff]);
+  }, [disabled, accepts, tool, onAutoTool, getNorm, doDab, pushProgress, loopKind, maybePuff]);
 
   const onPointerMove = useCallback((e) => {
     if (!activeRef.current) return;
@@ -183,10 +193,11 @@ export default function CleaningCanvas({
   }, [stopStroke]);
 
   const isActiveTool = accepts.includes(tool) && !disabled && !completedRef.current;
+  const isTarget = Boolean(onAutoTool) && !disabled && !completedRef.current;
 
   return (
     <div
-      className={`cc-surface${isActiveTool ? " cc-surface--active" : ""}${completedRef.current ? " cc-surface--done" : ""}${isActiveTool && isNearest ? " cc-surface--nearest" : ""}`}
+      className={`cc-surface${isTarget ? " cc-surface--target" : ""}${isActiveTool ? " cc-surface--active" : ""}${completedRef.current ? " cc-surface--done" : ""}${isActiveTool && isNearest ? " cc-surface--nearest" : ""}`}
       style={style}
       title={label}
     >

@@ -96,7 +96,9 @@ function moveAlongPath(c, dt) {
     c.path.shift();
     return c.path.length === 0;
   }
-  const step = Math.min(d, c.speed * dt);
+  // ease in from a standstill so starts don't pop
+  c.curSpeed = Math.min(c.speed, (c.curSpeed || 0) + c.speed * dt * 2.5);
+  const step = Math.min(d, c.curSpeed * dt);
   c.x += (dx / d) * step;
   c.z += (dz / d) * step;
   c.yaw = Math.atan2(-dx, -dz);
@@ -146,6 +148,10 @@ export function stepCustomer(c, dt, world) {
     }
   } else if (c.state === "toAisle") {
     const stop = c.shoppingList[c.stopIndex];
+    // turn to face the shelf being shopped
+    const shelf = stop && world.shelves.find((s) => s.shelfId === stop.shelfId);
+    if (shelf) c.faceYaw = shelf.facing === "+x" ? Math.PI / 2 : -Math.PI / 2;
+    c.curSpeed = 0;
     if (stop && !stop.taken) {
       stop.taken = true;
       events.push({ type: "takeItem", customerId: c.id, shelfId: stop.shelfId, productId: stop.productId });
@@ -154,6 +160,8 @@ export function stepCustomer(c, dt, world) {
     c.timer = CUSTOMER_SHOP_TIME[0] + Math.random() * (CUSTOMER_SHOP_TIME[1] - CUSTOMER_SHOP_TIME[0]);
   } else if (c.state === "queue") {
     c.state = "queueWait";
+    c.faceYaw = Math.PI / 2; // checkouts hug the left wall: face the till (-x)
+    c.curSpeed = 0;
   } else if (c.state === "toExit") {
     c.state = "done";
     events.push({ type: "exited", customerId: c.id });

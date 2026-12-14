@@ -138,8 +138,13 @@
 .cc-hud__pct { font-size: 0.78em; color: var(--cc-dim); font-weight: 700; }
 .cc-hud__bar { height: 6px; border-radius: 4px; background: var(--cc-cream2); overflow: hidden; margin: 0.3em 0; }
 .cc-hud__bar-fill { height: 100%; background: linear-gradient(90deg, var(--cc-accent2), var(--cc-accent)); transition: width 200ms ease; }
-.cc-hud__cats { display: flex; gap: 0.7em; flex-wrap: wrap; font-size: 0.68em; color: var(--cc-dim); }
-.cc-hud__cat--done { color: var(--cc-accent2); font-weight: 700; }
+.cc-hud__cats { display: flex; gap: 0.4em; flex-wrap: wrap; font-size: 0.68em; color: var(--cc-dim); }
+.cc-hud__cat {
+  padding: 0.15em 0.7em; border-radius: 999px; font-weight: 700;
+  background: linear-gradient(90deg, rgba(224, 149, 95, 0.22) var(--p, 0%), rgba(255, 255, 255, 0.7) var(--p, 0%));
+  border: 1px solid rgba(160, 120, 80, 0.18);
+}
+.cc-hud__cat--done { color: #fff; background: var(--cc-accent2); border-color: transparent; }
 .cc-hud__hint {
   flex: 0 0 auto; display: flex; align-items: center; gap: 0.35em;
   padding: 0.5em 0.9em; border-radius: 999px; background: var(--cc-panel);
@@ -192,6 +197,11 @@
 /* ----------------------------------------------------- interactive --- */
 .cc-region { position: absolute; z-index: 6; pointer-events: none; }
 .cc-region--bag { z-index: 3; pointer-events: none; }
+/* Big floor surfaces sit under the smaller spots on furniture (table dust,
+   rug stains), so those stay reachable. */
+.cc-region--floor { z-index: 5; }
+/* A finished surface lets presses fall through to whatever is beneath. */
+.cc-surface--done .cc-surface__canvas { pointer-events: none; }
 .cc-dish-backdrop { position: absolute; inset: 6%; pointer-events: none; }
 
 .cc-surface { position: absolute; inset: 0; border-radius: 10px; overflow: hidden; }
@@ -202,9 +212,10 @@
 /* .cc-surface--active / .cc-surface--nearest / @keyframes cc-breathe are defined
    once, below, alongside the rest of the guidance-highlight system. */
 
-.cc-drag { pointer-events: auto; }
+.cc-drag { pointer-events: auto; cursor: grab; }
+.cc-drag--active { cursor: grabbing; }
 .cc-drag--active { filter: drop-shadow(0 8px 10px rgba(60, 40, 20, 0.3)); }
-.cc-drag--placed { filter: none; }
+.cc-drag--placed { filter: none; pointer-events: none; }
 .cc-zone-hint {
   position: absolute; border-radius: 10px; border: 2px dashed transparent; pointer-events: none;
   transition: border-color 150ms ease, background 150ms ease;
@@ -316,11 +327,11 @@
 }
 .cc-beforeafter__tag--before { left: 10px; }
 .cc-beforeafter__tag--after { right: 10px; }
-.cc-snap-dirt { position: absolute; background: rgba(110, 85, 55, 0.28); border-radius: 8px; }
-.cc-snap-dirt--floor { background: rgba(70, 55, 35, 0.32); }
-.cc-snap-dirt--glass { background: rgba(180, 190, 175, 0.4); }
+.cc-snap-dirt { position: absolute; background: radial-gradient(closest-side, rgba(110, 85, 55, 0.34), rgba(110, 85, 55, 0.18) 70%, transparent); border-radius: 40%; }
+.cc-snap-dirt--floor { background: radial-gradient(closest-side, rgba(70, 55, 35, 0.3), rgba(70, 55, 35, 0.14) 70%, transparent); }
+.cc-snap-dirt--glass { background: radial-gradient(closest-side, rgba(180, 190, 175, 0.5), rgba(180, 190, 175, 0.25) 75%, transparent); border-radius: 12px; }
 .cc-snap-stain { position: absolute; background: rgba(110, 70, 40, 0.4); border-radius: 50%; }
-.cc-snap-obj { position: absolute; z-index: 6; }
+.cc-snap-obj { position: absolute; z-index: 6; transform: translate(-50%, -50%); } /* centred, like the live items */
 
 /* -------------------------------------------------------- room complete --- */
 .cc-complete { width: 100%; height: 100%; display: flex; gap: 1.4cqw; padding: 1.6cqh 1.6cqw; min-height: 0; }
@@ -418,13 +429,15 @@
    any tool-matching surface, plus a stronger ring + small corner dot for
    the single nearest/recommended one the arrow is pointing at.            */
 .cc-surface--active {
-  outline: 2px dashed rgba(224, 149, 95, 0.5); outline-offset: 3px;
-  box-shadow: 0 0 0 5px rgba(224, 149, 95, 0.08);
-  animation: cc-breathe 1.8s ease-in-out infinite;
+  box-shadow: 0 0 0 3px rgba(224, 149, 95, 0.16);
   transition: box-shadow 200ms ease;
 }
+/* Smart tool: every dirty surface is clickable with any tool. */
+.cc-surface--target .cc-surface__canvas { cursor: pointer; }
+.cc-surface--target:hover { box-shadow: 0 0 0 3px rgba(224, 149, 95, 0.35); }
 .cc-surface--nearest {
-  outline-color: rgba(224, 149, 95, 0.85);
+  outline: 2px dashed rgba(224, 149, 95, 0.85); outline-offset: 3px;
+  animation: cc-breathe 1.8s ease-in-out infinite;
   box-shadow: 0 0 0 6px rgba(224, 149, 95, 0.16), 0 0 22px rgba(224, 149, 95, 0.35);
 }
 @keyframes cc-breathe { 0%, 100% { outline-color: rgba(224, 149, 95, 0.3); } 50% { outline-color: rgba(224, 149, 95, 0.8); } }

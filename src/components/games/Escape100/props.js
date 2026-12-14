@@ -124,6 +124,41 @@ const DOOR_STYLE = {
   grand: { frame: "#c9a54a", leaf: "panel", swing: "hinge", color: "#3a2a1a" },
 };
 
+/** A dim stone corridor in fake perspective, ending in a bright doorway of light. */
+function paintPassage() {
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 236;
+  const x = c.getContext("2d");
+  const W = c.width, H = c.height;
+  // far opening (vanishing rectangle)
+  const fx0 = W * 0.3, fx1 = W * 0.7, fy0 = H * 0.26, fy1 = H * 0.78;
+  const side = (pts, col) => {
+    x.fillStyle = col;
+    x.beginPath();
+    pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b)));
+    x.closePath();
+    x.fill();
+  };
+  side([[0, 0], [W, 0], [fx1, fy0], [fx0, fy0]], "#2a2622"); // ceiling
+  side([[0, H], [W, H], [fx1, fy1], [fx0, fy1]], "#5a5046"); // floor
+  side([[0, 0], [fx0, fy0], [fx0, fy1], [0, H]], "#3e3731"); // left wall
+  side([[W, 0], [fx1, fy0], [fx1, fy1], [W, H]], "#35302b"); // right wall
+  // light falling along the floor and walls toward the viewer
+  const g = x.createLinearGradient(0, fy1, 0, H);
+  g.addColorStop(0, "rgba(255,230,170,0.55)");
+  g.addColorStop(1, "rgba(255,230,170,0)");
+  side([[fx0, fy1], [fx1, fy1], [W * 0.88, H], [W * 0.12, H]], g);
+  // the bright exit at the end
+  const e = x.createRadialGradient(W / 2, (fy0 + fy1) / 2, 2, W / 2, (fy0 + fy1) / 2, (fy1 - fy0) * 0.7);
+  e.addColorStop(0, "#ffffff");
+  e.addColorStop(0.6, "#fff1c8");
+  e.addColorStop(1, "#ffd58a");
+  x.fillStyle = e;
+  x.fillRect(fx0, fy0, fx1 - fx0, fy1 - fy0);
+  return c;
+}
+
 export function buildDoor(kit, o, L, theme) {
   const st = DOOR_STYLE[o.style || theme.door] || DOOR_STYLE.panel;
   const g = new THREE.Group();
@@ -132,9 +167,12 @@ export function buildDoor(kit, o, L, theme) {
   box(0.14, H + 0.14, 0.18, frameM, -W / 2 - 0.07, (H + 0.14) / 2, 0.02, g);
   box(0.14, H + 0.14, 0.18, frameM, W / 2 + 0.07, (H + 0.14) / 2, 0.02, g);
   box(W + 0.28, 0.14, 0.18, frameM, 0, H + 0.07, 0.02, g);
-  // light beyond the door
-  const beyond = plane(W, H, kit.unique({ color: "#fff4d8", emissive: "#fff4d8", emissiveIntensity: 0, roughness: 1 }), 0, H / 2, -0.02, g);
-  beyond.material.emissiveIntensity = 0;
+  // The passage beyond the door: a painted corridor receding to daylight. It
+  // sits just IN FRONT of the wall surface (the group is 5 mm off the wall),
+  // so an opened door shows a way out instead of the bare wall, and it
+  // brightens to daylight as the door swings open.
+  const passTex = kit.tex(paintPassage());
+  const beyond = plane(W, H, kit.unique({ map: passTex, emissiveMap: passTex, emissive: "#ffffff", emissiveIntensity: 0.05, roughness: 1 }), 0, H / 2, 0.006, g);
   const leafPivot = new THREE.Group();
   g.add(leafPivot);
   const leaf = new THREE.Group();
@@ -209,7 +247,7 @@ export function buildDoor(kit, o, L, theme) {
     },
     tick(dt, t) {
       open = ease(open, target, dt, 1.6);
-      beyond.material.emissiveIntensity = open * 2.5;
+      beyond.material.emissiveIntensity = 0.05 + open * 2.2;
       if (st.swing === "hinge") leafPivot.rotation.y = -open * 1.6;
       else if (st.swing === "slide") leafPivot.position.x = open * (W + 0.05);
       else if (st.swing === "up") leafPivot.position.y = open * (H - 0.1);

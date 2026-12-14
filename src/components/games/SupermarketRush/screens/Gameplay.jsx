@@ -18,6 +18,9 @@ import Hud from "../hud/Hud.jsx";
 import PauseMenu from "../hud/PauseMenu.jsx";
 import TutorialBanner from "../hud/TutorialBanner.jsx";
 
+// DEV-only `?srtest=1`: run unpaused without pointer lock (headless checks).
+const TEST_MODE = import.meta.env.DEV && typeof window !== "undefined" && /[?&]srtest=1/.test(window.location.search);
+
 export default function Gameplay({
   level,
   settings,
@@ -107,7 +110,7 @@ export default function Gameplay({
           moveSpeedMult={moveSpeedMult}
           trolleyCapacity={trolleyCapacity}
           scannerSpeedMult={scannerSpeedMult}
-          paused={!locked}
+          paused={!locked && !TEST_MODE}
           onComplete={onComplete}
           spills={spills}
           setSpills={setSpills}

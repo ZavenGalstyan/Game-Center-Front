@@ -10,9 +10,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 
-import { createPlayer, stepPlayer } from "../engine/player.js";
+import { createPlayer, stepPlayer, pointBlocked } from "../engine/player.js";
+import { stepPushedCart, bumpLooseCart, cartNose, lerpAngle, sidestepCart, CART_R } from "../engine/cartPhysics.js";
 import {
   PLAYER_EYE_HEIGHT,
+  PLAYER_RADIUS,
   PITCH_LIMIT,
   FIXED_DT,
   MAX_FRAME_DT,
@@ -30,7 +32,7 @@ import { getProduct } from "../data/products.js";
 import { sfx } from "../engine/sound.js";
 
 import Environment from "./Environment.jsx";
-import Shelf from "./Shelf.jsx";
+import Shelf, { GondolaFiller, GondolaParts } from "./Shelf.jsx";
 import ProductInstances from "./ProductInstances.jsx";
 import EntranceDoors from "./EntranceDoors.jsx";
 import Checkout from "./Checkout.jsx";
@@ -67,7 +69,7 @@ export default function StoreScene({
   dropActionRef,
   helpAnswerRef,
 }) {
-  const { camera } = useThree();
+  const { camera, gl } = useThree();
   const playerRef = useRef(createPlayer(world.playerSpawn));
   const accumulatorRef = useRef(0);
   const bobT = useRef(0);
@@ -145,6 +147,10 @@ export default function StoreScene({
 
   const trolleyOn = Boolean(world.trolleyAvailable);
 
+  if (import.meta.env.DEV && typeof window !== "undefined" && /[?&]srtest=1/.test(window.location.search)) {
+    window.__sr = { player: playerRef.current, input, world, store, carts, trolley: trolleyRef.current, customers: () => customersRef.current?.getCustomers() || [], camera, gl };
+  }
+
   useEffect(() => {
     camera.fov = 62;
     camera.updateProjectionMatrix();
@@ -193,16 +199,47 @@ export default function StoreScene({
     const customerNearDoor = customers.some((c) => dist(c.x, c.z, world.layout.entrance.x, world.layout.entrance.z) < 2.2);
     doorOpenRef.current = nearDoor || customerNearDoor;
 
-    // ---- trolley follows the player a step behind while pushed ----
     const state = store.get();
-    if (state.pushingTrolley) {
-      const forwardX = -Math.sin(player.yaw), forwardZ = -Math.cos(player.yaw);
-      const targetX = player.x - forwardX * 0.85;
-      const targetZ = player.z - forwardZ * 0.85;
-      trolleyRef.current.x += (targetX - trolleyRef.current.x) * Math.min(1, dt * 6);
-      trolleyRef.current.z += (targetZ - trolleyRef.current.z) * Math.min(1, dt * 6);
-      trolleyRef.current.yaw = player.yaw;
+    const trolley = trolleyRef.current;
+    const carryingCartNow = carts.find((c) => c.carried);
+
+    // Anything a cart can't move through is handed back to the player.
+    const giveBack = (b) => {
+      if (!b || (b[0] === 0 && b[1] === 0)) return;
+      if (!pointBlocked(player.x + b[0], player.z, world.colliders, PLAYER_RADIUS)) player.x += b[0];
+      if (!pointBlocked(player.x, player.z + b[1], world.colliders, PLAYER_RADIUS)) player.z += b[1];
+      if (b[0] * player.vx < 0) player.vx = 0;
+      if (b[1] * player.vz < 0) player.vz = 0;
+    };
+
+    // ---- pushed cart / trolley: in front of the player, steering & colliding ----
+    const pushed = carryingCartNow || (state.pushingTrolley && trolleyOn ? trolley : null);
+    if (pushed) {
+      giveBack(stepPushedCart(pushed, player, dt, world.colliders, pushed === trolley ? 0.78 : 0.66));
+      for (const cu of customers) sidestepCart(pushed, cu, 0.24);
     }
+
+    // ---- loose carts get nudged by the player, the pushed cart and customers ----
+    for (const c of carts) {
+      if (c.carried) continue;
+      if (c.parked) {
+        // glide into the corral bay
+        const k = Math.min(1, dt * 5);
+        c.x += (c.park.x - c.x) * k;
+        c.z += (c.park.z - c.z) * k;
+        c.yaw = lerpAngle(c.yaw, c.park.yaw, k);
+        continue;
+      }
+      if (c.returned) continue;
+      giveBack(bumpLooseCart(c, player.x, player.z, PLAYER_RADIUS, world.colliders));
+      if (pushed) {
+        const [nx, nz] = cartNose(pushed);
+        const b = bumpLooseCart(c, nx, nz, CART_R, world.colliders);
+        if (b) { pushed.x += b[0]; pushed.z += b[1]; giveBack(b); }
+      }
+      for (const cu of customers) sidestepCart(c, cu, 0.24);
+    }
+    if (trolleyOn && !state.pushingTrolley) giveBack(bumpLooseCart(trolley, player.x, player.z, PLAYER_RADIUS, world.colliders));
 
     const justPressed = input.interact && !prevInteractRef.current;
     prevInteractRef.current = input.interact;
@@ -216,12 +253,6 @@ export default function StoreScene({
     const carryingCart = carts.find((c) => c.carried);
     const carryingFallen = fallen.find((f) => f.state === "held");
 
-    if (carryingCart) {
-      const forwardX = -Math.sin(player.yaw), forwardZ = -Math.cos(player.yaw);
-      carryingCart.x = player.x - forwardX * 0.7;
-      carryingCart.z = player.z - forwardZ * 0.7;
-      carryingCart.yaw = player.yaw;
-    }
 
     // 1) Checkout — highest priority near the counter.
     if (state.checkout) {
@@ -365,9 +396,13 @@ export default function StoreScene({
     if (!prompt && !heldBox && !carryingFallen) {
       if (carryingCart) {
         const corral = world.cartCorral;
-        if (dist(player.x, player.z, corral.x, corral.z) <= 1.4) {
+        if (dist(player.x, player.z, corral.x, corral.z) <= 1.4 || dist(carryingCart.x, carryingCart.z, corral.x, corral.z) <= 1.5) {
+          // nest it in the bay (carts face the wall, each one tucked into the last)
+          const k = carts.filter((c) => c.parked).length;
           carryingCart.carried = false;
           carryingCart.returned = true;
+          carryingCart.parked = true;
+          carryingCart.park = { x: corral.x + 0.75 - k * 0.22, z: corral.z, yaw: -Math.PI / 2 };
           doTaskEvent("carts", 1);
           store.bumpStat("cartsCollected", 1);
           store.addSatisfaction(1, "cart");
@@ -467,6 +502,10 @@ export default function StoreScene({
   return (
     <>
       <Environment world={world} shadowsOn={shadowsOn} />
+      <GondolaParts shelves={world.shelves} fillers={world.fillers} />
+      {world.fillers.map((f, i) => (
+        <GondolaFiller key={`f${i}`} filler={f} />
+      ))}
       {world.shelves.map((s) => (
         <Shelf key={s.shelfId} shelf={s} isFridge={s.aisleId === "dairy"} highlighted={guidanceState?.shelfId === s.shelfId} />
       ))}
@@ -501,7 +540,7 @@ export default function StoreScene({
       {carts.map((c) => (
         <CartEntity key={c.id} data={c} variant="cart" />
       ))}
-      {trolleyOn && <CartEntity data={trolleyRef.current} variant="trolley" />}
+      {trolleyOn && <CartEntity data={trolleyRef.current} variant="trolley" load={store.get().trolleyLoad} />}
       <MessesLayer spills={spills} fallen={fallen} />
       <HeldBox heldBox={store.get().heldBox} movingRef={playerRef} />
       <GuidanceArrow target={guidanceState} />

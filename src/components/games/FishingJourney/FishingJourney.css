@@ -1106,65 +1106,101 @@
   fill: rgba(30, 18, 8, 0.7);
 }
 
-/* ---- angler: gradient-shaded illustrated figure ---- */
-.fj-a__jacket { fill: url(#fjJacket); }
-.fj-a__jacket-hi { fill: url(#fjJacket); opacity: 0.55; mix-blend-mode: screen; }
-.fj-a__jacket-dk { fill: url(#fjJacketDk); }
-.fj-a__sleeve { fill: url(#fjJacket); }
-.fj-a__sleeve-dk { fill: url(#fjJacketDk); }
-.fj-a__cuff { fill: #2b3a22; }
-.fj-a__seam {
-  fill: none;
-  stroke: rgba(20, 30, 14, 0.5);
-  stroke-width: 1.3;
-  stroke-linecap: round;
+/* ---- angler: naturally proportioned, softly shaded figure ---- */
+.fj-a__leg, .fj-a__shin { fill: none; stroke-linecap: round; }
+.fj-a__leg { stroke: #4f5d6e; stroke-width: 17; }
+.fj-a__shin { stroke: #4f5d6e; stroke-width: 13; }
+.fj-a__leg--far, .fj-a__shin--far { stroke: #38434f; }
+.fj-a__knee-hi { fill: none; stroke: rgba(255, 255, 255, 0.16); stroke-width: 3; stroke-linecap: round; }
+.fj-a__boot { fill: #33402c; stroke: #33402c; stroke-width: 3; stroke-linejoin: round; }
+.fj-a__boot--far { fill: #232c1e; stroke: #232c1e; }
+.fj-a__boot-sole { fill: #15180f; }
+.fj-a__boot-band { stroke: #556a46; stroke-width: 2.2; stroke-linecap: round; }
+.fj-a__arm, .fj-a__fore { fill: none; stroke-linecap: round; }
+.fj-a__arm { stroke: #a2432f; stroke-width: 12; }
+.fj-a__fore { stroke: #a2432f; stroke-width: 10; }
+.fj-a__arm--far, .fj-a__fore--far { stroke: #6f2c21; }
+.fj-a__cuff { stroke: #7a2e22; stroke-width: 10.5; stroke-linecap: butt; }
+.fj-a__vest { fill: url(#fjVest); }
+.fj-a__vest-hi { fill: rgba(255, 244, 205, 0.13); }
+.fj-a__seam, .fj-a__zip { fill: none; stroke: rgba(28, 30, 14, 0.45); stroke-width: 1.3; stroke-linecap: round; }
+.fj-a__zip { stroke: rgba(205, 196, 150, 0.4); }
+.fj-a__pocket { fill: rgba(40, 44, 20, 0.32); stroke: rgba(28, 30, 14, 0.35); stroke-width: 0.8; }
+.fj-a__flap { fill: #4d5530; }
+.fj-a__collar { fill: #8f3727; }
+.fj-a__neck { fill: #c0865e; }
+.fj-a__face { fill: url(#fjFace); }
+.fj-a__face-shade { fill: rgba(120, 68, 38, 0.28); }
+.fj-a__cheek { fill: #d9806a; opacity: 0.32; }
+.fj-a__beard { fill: #5a3d27; }
+.fj-a__mouth { fill: none; stroke: #6b3a28; stroke-width: 0.9; stroke-linecap: round; }
+.fj-a__eye-white { fill: #f4ece2; }
+.fj-a__iris { fill: #2d2016; }
+.fj-a__lid { fill: none; stroke: #5a3a26; stroke-width: 0.9; stroke-linecap: round; }
+.fj-a__brow { fill: none; stroke: #4b3222; stroke-width: 1.5; stroke-linecap: round; }
+.fj-a__nostril { fill: none; stroke: rgba(110, 60, 35, 0.6); stroke-width: 0.8; stroke-linecap: round; }
+.fj-a__ear { fill: #c98d64; }
+.fj-a__ear-in { fill: none; stroke: rgba(110, 60, 35, 0.55); stroke-width: 0.9; stroke-linecap: round; }
+.fj-a__hair { fill: #4a3322; }
+.fj-a__cap { fill: url(#fjCap); }
+.fj-a__cap-seam { fill: none; stroke: rgba(70, 30, 10, 0.45); stroke-width: 0.8; }
+.fj-a__cap-hi { fill: none; stroke: rgba(255, 220, 180, 0.35); stroke-width: 1.4; stroke-linecap: round; }
+.fj-a__brim { fill: #7c3d1b; }
+.fj-a__brim-shadow { fill: rgba(70, 35, 18, 0.35); }
+.fj-a__hand { fill: #d59c72; stroke: #a8704b; stroke-width: 0.7; }
+.fj-a__hand--far { fill: #b47c55; }
+.fj-a__thumb { fill: none; stroke: #c48a60; stroke-width: 3.4; stroke-linecap: round; }
+.fj-a__knuckle { fill: none; stroke: rgba(110, 62, 36, 0.55); stroke-width: 0.8; stroke-linecap: round; }
+
+/* posing — CSS transforms in viewBox units (pivots: hip / shoulder) */
+.fj-a__upper, .fj-a__breath, .fj-a__rig, .fj-a__near, .fj-rig__crank {
+  transform-box: view-box;
 }
-.fj-a__pocket {
-  fill: none;
-  stroke: rgba(20, 30, 14, 0.5);
-  stroke-width: 1.3;
+.fj-a__upper {
+  transform-origin: 130px 158px;
+  transition: transform 0.45s ease;
 }
-.fj-a__limb { fill: url(#fjTrouser); }
-.fj-a__limb-dk { fill: url(#fjTrouserDk); }
-.fj-a__boot { fill: url(#fjBoot); }
-.fj-a__boot--dk { fill: url(#fjBoot); opacity: 0.82; }
-.fj-a__boot-sole { fill: #14100a; }
-.fj-a__hand { fill: url(#fjSkin); }
-.fj-a__hand-dk { fill: url(#fjSkinDk); }
-.fj-a__knuckle {
-  fill: none;
-  stroke: rgba(90, 55, 30, 0.4);
-  stroke-width: 1.3;
-  stroke-linecap: round;
+.fj-a__breath {
+  transform-origin: 130px 158px;
+  animation: fj-breathe 4.2s ease-in-out infinite;
 }
-.fj-a__neck { fill: url(#fjSkinDk); }
-.fj-a__neck-shade { fill: rgba(70, 42, 22, 0.35); }
-.fj-a__head { fill: url(#fjSkin); }
-.fj-a__head-shade { fill: rgba(90, 55, 30, 0.32); }
-.fj-a__nose { fill: url(#fjSkinDk); }
-.fj-a__brow {
-  fill: none;
-  stroke: rgba(60, 38, 20, 0.6);
-  stroke-width: 2;
-  stroke-linecap: round;
+.fj-a__rig { transform-origin: 134px 104px; }
+.fj-a__near { transform-origin: 128px 104px; }
+.fj-rig__crank { transform-origin: 158.5px 155px; }
+@keyframes fj-breathe {
+  0%, 100% { transform: rotate(0deg) scale(1, 1); }
+  50% { transform: rotate(-0.7deg) scale(1.006, 1.012); }
 }
-.fj-a__ear { fill: url(#fjSkinDk); }
-.fj-a__ear-in {
-  fill: none;
-  stroke: rgba(70, 42, 22, 0.5);
-  stroke-width: 1.4;
-  stroke-linecap: round;
+/* the cast: rod swings back over the shoulder, then whips forward */
+.fj-rod--casting .fj-a__rig { animation: fj-cast 0.9s cubic-bezier(0.45, 0, 0.3, 1) both; }
+.fj-rod--casting .fj-a__upper { animation: fj-cast-body 0.9s ease-in-out both; }
+@keyframes fj-cast {
+  0% { transform: rotate(0deg); }
+  32% { transform: rotate(-48deg); }
+  40% { transform: rotate(-50deg); }
+  62% { transform: rotate(9deg); }
+  80% { transform: rotate(-2deg); }
+  100% { transform: rotate(0deg); }
 }
-.fj-a__hair { fill: #3a2b1c; }
-.fj-a__hat-crown { fill: url(#fjHat); }
-.fj-a__hat-brim { fill: url(#fjHat); }
-.fj-a__hat-brim-hi {
-  fill: none;
-  stroke: rgba(255, 236, 200, 0.4);
-  stroke-width: 1.4;
-  stroke-linecap: round;
+@keyframes fj-cast-body {
+  0%, 100% { transform: rotate(0deg); }
+  35% { transform: rotate(-3deg); }
+  62% { transform: rotate(3deg); }
 }
-.fj-a__hat-band { fill: #4a3c26; }
+/* a bite: lean in, rod tip pulled down */
+.fj-rod--bite .fj-a__upper { transform: rotate(2.5deg); }
+/* reeling: sit back and crank */
+.fj-rod--reeling .fj-a__upper { transform: rotate(-2deg); }
+.fj-rod--reeling .fj-rig__crank { animation: fj-crank 0.55s linear infinite; }
+.fj-rod--reeling .fj-a__near { animation: fj-crank-arm 0.55s linear infinite; }
+@keyframes fj-crank { to { transform: rotate(360deg); } }
+@keyframes fj-crank-arm {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(1.6px, 1.6px); }
+  50% { transform: translate(0, 3.2px); }
+  75% { transform: translate(-1.6px, 1.6px); }
+  100% { transform: translate(0, 0); }
+}
 
 /* soft form shadows under the figure */
 .fj-rig__sit-shadow {
@@ -1189,10 +1225,12 @@
 /* ---- rod ---- */
 .fj-rig__grip {
   fill: none;
-  stroke: #2b2c30;
-  stroke-width: 7;
+  stroke: #b98c5a;
+  stroke-width: 5.5;
   stroke-linecap: round;
 }
+.fj-rig__butt { fill: #24252a; }
+.fj-rig__seat { stroke: #2b2c30; stroke-width: 6.5; stroke-linecap: round; }
 .fj-rig__reel { fill: url(#fjReel); }
 .fj-rig__reel-foot {
   fill: none;
@@ -1203,44 +1241,49 @@
 .fj-rig__reel-spool {
   fill: none;
   stroke: #d7dbe0;
-  stroke-width: 2;
+  stroke-width: 1.8;
   opacity: 0.7;
 }
+.fj-rig__crank-arm { stroke: #3a3d44; stroke-width: 2; stroke-linecap: round; }
 .fj-rig__reel-knob { fill: #14161a; }
-.fj-rig__reel-bail {
-  fill: none;
-  stroke: #b8bcc4;
-  stroke-width: 1.6;
-}
 .fj-rig__rod {
   fill: none;
-  stroke-width: 4.2;
+  stroke-width: 3.6;
   stroke-linecap: round;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.38));
   transition: d 0.45s cubic-bezier(0.34, 1.3, 0.5, 1);
 }
 .fj-rig__rod-hl {
   fill: none;
   stroke: rgba(255, 255, 255, 0.4);
-  stroke-width: 1.1;
+  stroke-width: 1;
   stroke-linecap: round;
   transition: d 0.45s cubic-bezier(0.34, 1.3, 0.5, 1);
 }
-.fj-rig__guides ellipse {
+/* ring guides drawn as dashes along the blank, so they follow every bend */
+.fj-rig__guides {
   fill: none;
   stroke: #cbb98a;
-  stroke-width: 1.4;
+  stroke-width: 5.5;
+  stroke-dasharray: 1.4 36;
+  stroke-dashoffset: -30;
+  transition: d 0.45s cubic-bezier(0.34, 1.3, 0.5, 1);
 }
-.fj-rig__tip { fill: #fff; }
 
-.fj-rod--casting .fj-rig__rod { d: path("M154 114 Q 248 118 336 132"); }
-.fj-rod--casting .fj-rig__rod-hl { d: path("M154 113 Q 248 117 336 131"); }
+/* rod bends; each tip height is mirrored in --tip-y below (y = 18% + tipY/370·82%) */
+.fj-rod--casting .fj-rig__rod,
+.fj-rod--casting .fj-rig__guides { d: path("M184 136.5 Q 262 112 336 116"); }
+.fj-rod--casting .fj-rig__rod-hl { d: path("M184 135.5 Q 262 111 336 115"); }
 .fj-rod--bite .fj-rig__rod,
-.fj-rod--reeling .fj-rig__rod { d: path("M154 114 Q 250 56 322 120"); }
-.fj-rod--bite .fj-rig__rod-hl,
-.fj-rod--reeling .fj-rig__rod-hl { d: path("M154 113 Q 250 55 322 119"); }
+.fj-rod--bite .fj-rig__guides { d: path("M184 136.5 Q 268 96 336 124"); }
+.fj-rod--bite .fj-rig__rod-hl { d: path("M184 135.5 Q 268 95 336 123"); }
+.fj-rod--reeling .fj-rig__rod,
+.fj-rod--reeling .fj-rig__guides { d: path("M184 136.5 Q 272 76 336 100"); }
+.fj-rod--reeling .fj-rig__rod-hl { d: path("M184 135.5 Q 272 75 336 99"); }
+.fj-rod--casting { --tip-y: 43.7%; }
+.fj-rod--bite { --tip-y: 45.5%; }
+.fj-rod--reeling { --tip-y: 40.2%; }
 
-/* the line */
+/* the line — hangs from the rod tip to the bobber (ends = bobber tops) */
 .fj-rod__line {
   position: absolute;
   left: var(--tip-x);
@@ -1253,24 +1296,29 @@
     rgba(255, 255, 255, 0.3)
   );
   transform-origin: top center;
-  transition: height 0.5s ease;
+  transition: height 0.5s ease, top 0.45s ease;
 }
 .fj-rod--ready .fj-rod__line {
   height: 4%;
   opacity: 0.45;
 }
 .fj-rod--casting .fj-rod__line {
-  height: 20%;
+  height: calc(62% - var(--tip-y));
   transition-duration: 0.85s;
+  animation: fj-line-cast 0.9s linear both;
+}
+@keyframes fj-line-cast {
+  0%, 55% { opacity: 0; }
+  75%, 100% { opacity: 1; }
 }
 .fj-rod--waiting .fj-rod__line {
   height: 21%;
 }
 .fj-rod--bite .fj-rod__line {
-  height: 25%;
+  height: calc(67% - var(--tip-y));
 }
 .fj-rod--reeling .fj-rod__line {
-  height: 10%;
+  height: calc(52% - var(--tip-y));
 }
 
 /* ============================================================== bobber === */

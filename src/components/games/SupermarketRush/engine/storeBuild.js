@@ -13,6 +13,8 @@ const SHELF_HALF_WIDTH = 0.52;
 const SHELF_DEPTH = 0.5;
 const WALL_T = 0.3;
 const FRONT_CROSS_BUFFER = 0.7;
+const AISLE_FIRST_Z = 3.6; // == data/tiers.js AISLE_Z_START
+const AISLE_UNIT_SPACING = 2.6; // == data/tiers.js SHELF_SPACING
 
 function approachX(shelf) {
   return shelf.facing === "+x" ? shelf.x + APPROACH : shelf.x - APPROACH;
@@ -76,6 +78,45 @@ function checkoutRuntime(def, index) {
 }
 
 /**
+ * Decorative, always-stocked gondola sections that close the gaps between
+ * (and around) the active shelf units of each aisle side, so an aisle reads
+ * as one continuous run instead of isolated 1 m cabinets. Each has a
+ * collider; they sit on the shelf line, never in a walking lane.
+ */
+function buildFillers(shelves) {
+  const lines = new Map();
+  for (const s of shelves) {
+    const key = `${s.aisleId}|${s.facing}|${s.x}`;
+    if (!lines.has(key)) lines.set(key, { aisleId: s.aisleId, facing: s.facing, x: s.x, zs: [] });
+    lines.get(key).zs.push(s.z);
+  }
+  const fillers = [];
+  for (const line of lines.values()) {
+    const zs = line.zs.sort((a, b) => a - b);
+    // Every aisle side spans three unit slots (data/tiers.js); the dairy
+    // fridge run starts 1.4 m further in.
+    const first = line.aisleId === "dairy" ? AISLE_FIRST_Z + 1.4 : AISLE_FIRST_Z;
+    const z0 = first - SHELF_HALF_WIDTH;
+    const z1 = first + 2 * AISLE_UNIT_SPACING + SHELF_HALF_WIDTH;
+    let cursor = z0;
+    const push = (a, b) => {
+      if (b - a < 0.2) return;
+      const f = { aisleId: line.aisleId, facing: line.facing, x: line.x, z0: a, z1: b, fridge: line.aisleId === "dairy" };
+      f.collider = line.facing === "+x"
+        ? { minX: line.x - SHELF_DEPTH, maxX: line.x, minZ: a, maxZ: b }
+        : { minX: line.x, maxX: line.x + SHELF_DEPTH, minZ: a, maxZ: b };
+      fillers.push(f);
+    };
+    for (const z of zs) {
+      push(cursor, z - SHELF_HALF_WIDTH);
+      cursor = z + SHELF_HALF_WIDTH;
+    }
+    push(cursor, Math.max(cursor, z1));
+  }
+  return fillers;
+}
+
+/**
  * Builds the full runtime world for a level: active shelves (with starting
  * stock), the collider list for player movement, checkout counters, the
  * warehouse, cart corral, decorative sections, and the nav data the
@@ -115,7 +156,15 @@ export function buildWorld(level) {
     collider: { minX: p.x - 0.55, maxX: p.x + 0.55, minZ: p.z - 0.55, maxZ: p.z + 0.55 },
   }));
 
-  const shelfColliders = shelves.map((s) => s.collider);
+  // Fillers never cover an interact point, a lane stop or a queue slot —
+  // narrow spots (the dairy corridor, the 2nd checkout queue) keep their gaps.
+  const keepClear = [
+    ...shelves.filter((s) => !s.deco).map((s) => s.interactPoint),
+    ...checkouts.flatMap((c) => Array.from({ length: 6 }, (_, k) => c.queuePoint(k))),
+  ];
+  const fillers = buildFillers(shelves).filter((f) => !keepClear.some((p) =>
+    p.x + 0.5 > f.collider.minX && p.x - 0.5 < f.collider.maxX && p.z + 0.5 > f.collider.minZ && p.z - 0.5 < f.collider.maxZ));
+  const shelfColliders = [...shelves.map((s) => s.collider), ...fillers.map((f) => f.collider)];
   const checkoutColliders = checkouts.map((c) => c.collider);
   const palletColliders = pallets.map((p) => p.collider);
   const colliders = [...walls, ...shelfColliders, ...checkoutColliders, ...palletColliders];
@@ -150,6 +199,7 @@ export function buildWorld(level) {
     level,
     layout,
     shelves,
+    fillers,
     checkouts,
     walls,
     pallets,
@@ -173,16 +223,25 @@ let entityUid = 0;
 export function buildShiftEntities(world, level) {
   const carts = [];
   if (level.carts) {
+    // Loose carts sit on the open front floor: clear of the player spawn /
+    // entrance, the checkout queues (left wall) and the aisle runs.
     const count = level.cartsTarget || 3;
+    const hw = world.layout.halfWidth;
+    const spots = [];
+    for (let x = 2.6; x <= hw - 2.4; x += 1.9) spots.push(x);
+    for (let x = -2.6; x >= -hw + 5.4; x -= 1.9) spots.push(x);
+    spots.sort((a, b) => Math.abs(a) - Math.abs(b));
     for (let i = 0; i < count; i++) {
-      const angle = (i / count) * Math.PI * 2;
+      const x = spots[i % spots.length] ?? (i % 2 ? -2.6 : 2.6);
+      const z = i < spots.length ? (i % 2 ? 1.25 : 1.6) : 2.3;
       carts.push({
         id: `cart-${++entityUid}`,
-        x: world.layout.entrance.x + Math.cos(angle) * 2.2,
-        z: 2.8 + Math.sin(angle) * 1.4,
-        yaw: 0,
+        x,
+        z,
+        yaw: (Math.random() - 0.5) * 2.4 + (i % 2 ? Math.PI : 0),
         carried: false,
         returned: false,
+        roll: 0,
       });
     }
   }

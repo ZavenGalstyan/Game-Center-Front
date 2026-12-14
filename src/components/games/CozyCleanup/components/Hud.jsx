@@ -22,7 +22,7 @@ export default function Hud({ roomName, overallPct, categories, onHint, hintDisa
         </div>
         <div className="cc-hud__cats">
           {Object.entries(categories).map(([k, v]) => (
-            <span key={k} className={`cc-hud__cat${v >= 92 ? " cc-hud__cat--done" : ""}`}>
+            <span key={k} className={`cc-hud__cat${v >= 92 ? " cc-hud__cat--done" : ""}`} style={{ "--p": `${Math.min(100, v)}%` }}>
               {CATEGORY_LABEL[k] || k}
               {v >= 92 ? " ✓" : ` ${Math.round(v)}%`}
             </span>

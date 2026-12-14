@@ -9,19 +9,20 @@ import { useCallback, useRef, useState } from "react";
 import { BlanketSprite } from "./ObjectSprites.jsx";
 import { sfx } from "../engine/sound.js";
 
-export default function BedMaker({ from, to, color, made, tool = "hand", containerRef, soundEnabled = true, disabled = false, onMade }) {
+export default function BedMaker({ from, to, color, made, tool = "hand", containerRef, soundEnabled = true, disabled = false, onMade, onAutoTool }) {
   const [progress, setProgress] = useState(made ? 1 : 0);
   const [dragging, setDragging] = useState(false);
   const dragRef = useRef(null);
 
   const onPointerDown = useCallback((e) => {
-    if (disabled || made || tool !== "hand") return;
+    if (disabled || made) return;
+    if (tool !== "hand") { if (!onAutoTool) return; onAutoTool("hand"); }
     e.preventDefault();
     try { e.target.setPointerCapture(e.pointerId); } catch { /* ignore */ }
     dragRef.current = { startY: e.clientY, startProgress: progress };
     setDragging(true);
     sfx.pickUp(soundEnabled);
-  }, [disabled, made, tool, progress, soundEnabled]);
+  }, [disabled, made, tool, onAutoTool, progress, soundEnabled]);
 
   const totalDy = Math.abs(to.y - from.y) || 1;
 

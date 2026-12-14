@@ -2,15 +2,18 @@
  * Fishing Journey — the dock, the seated angler and the rod, drawn as one
  * coherent SVG so the geometry stays aligned. Presentational only.
  *
- * The figure is a full illustrated person (boonie hat, jacket, trousers, boots,
- * both hands on the rod) shaded with SVG gradients as if lit from the sun in
- * the upper-right. The `phase` prop bends the rod via the `d` of
- * `.fj-rig__rod` / `.fj-rig__rod-hl`.
+ * The figure is an illustrated, naturally proportioned angler (cap, face with
+ * eye/brow/beard, fishing vest over a flannel shirt, trousers, rubber boots)
+ * sitting on the dock edge with both hands on the rod. The `phase` prop drives
+ * CSS-only animation: idle breathing, a back-and-forward cast swing around the
+ * shoulder, a forward lean on a bite and a turning reel crank while reeling;
+ * the rod bends via the `d` of `.fj-rig__rod` and the line follows the tip via
+ * `--tip-y`.
  *
  * viewBox 400×370, `preserveAspectRatio="none"`; the drawn box is 50%×82% of
  * the 16:9 stage. The scene's waterline lands at viewBox y ≈ 180. The rod tip
- * sits at (336,108) → `--tip-x` / `--tip-y` 42% / 42% so the line and <Bobber>
- * always connect.
+ * rests at (336,108) → `--tip-x` / `--tip-y` 42% / 42%; per-phase tip heights
+ * are mirrored in CSS so the line and <Bobber> always connect.
  */
 export default function FishingRod({ phase = "ready" }) {
   return (
@@ -81,118 +84,20 @@ export default function FishingRod({ phase = "ready" }) {
             <rect x="-60" y="180" width="520" height="220" />
           </clipPath>
 
-          {/* the whole person, referenced twice: once real, once mirrored */}
-          <g id="fjAngler">
-            {/* far arm — upper, behind the torso */}
-            <path
-              className="fj-a__sleeve-dk"
-              d="M118 118c9-2 17 3 20 12l3 10c1 6-3 11-9 11s-11-4-12-10l-2-11c-1-6 3-12 8-14l4 2Z"
-            />
-            {/* far leg */}
-            <path
-              className="fj-a__limb-dk"
-              d="M108 158c12-3 25 1 34 11l9 11c4 5 3 11-1 14s-11 2-14-2l-8-12c-4-5-10-8-16-7-6 1-11-4-10-10 0-4 3-6 7-7l9-1Z"
-            />
-            <path
-              className="fj-a__limb-dk"
-              d="M138 182c7 3 10 10 10 19l1 15c0 5-4 9-9 9s-9-4-9-10l-1-13c0-5-3-9-7-11-4-2-4-9 1-10l13 2Z"
-            />
-
-            {/* torso / jacket */}
-            <path
-              className="fj-a__jacket"
-              d="M108 118c-4-4 4-13 18-14 15-1 24 5 26 14 3 12 4 34 2 52-1 10-8 17-19 18l-16 1c-11 1-20-7-21-18-2-18-1-40 3-52 2-6 5-9 7-11l-2 8-1 2Z"
-            />
-            {/* lit chest panel */}
-            <path
-              className="fj-a__jacket-hi"
-              d="M126 106c9 0 15 5 17 13 2 10 3 26 2 40-1 8-5 13-11 14l-6 1 1-68Z"
-            />
-            {/* collar */}
-            <path
-              className="fj-a__jacket-dk"
-              d="M116 104l10 9 10-10 5 6-15 13-14-12 4-6Z"
-            />
-            {/* zip + hem shadow + chest pocket */}
-            <path className="fj-a__seam" d="M126 110v66" />
-            <path className="fj-a__seam" d="M104 164c14 7 32 7 46-1" />
-            <path
-              className="fj-a__pocket"
-              d="M130 126h15a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2Z"
-            />
-            <path className="fj-a__seam" d="M128 129h19" />
-
-            {/* near leg: thigh from under the hem, shin, boot */}
-            <path
-              className="fj-a__limb"
-              d="M118 158c15-2 30 3 41 15l7 9c3 4 2 10-3 12-4 2-9 0-11-4l-5-7c-5-8-15-13-24-13-6 0-9-8-6-13l6-1Z"
-            />
-            <path
-              className="fj-a__limb"
-              d="M156 184c9 3 13 12 13 21l1 20c0 6-5 11-11 11s-11-5-11-12l-1-18c0-6-3-11-8-13-5-2-4-11 2-12l15 3Z"
-            />
-            <path
-              className="fj-a__boot"
-              d="M148 224c-5 6-7 14-4 21l31 3c6 1 12-4 12-10 0-5-4-9-9-10l-19-5c-4-1-8-1-11 1Z"
-            />
-            <path className="fj-a__boot-sole" d="M145 242l33 3 1 5-35-3Z" />
-
-            {/* near arm: sleeve → forearm → grip, drawn last on the torso */}
-            <path
-              className="fj-a__sleeve"
-              d="M136 106c9-1 16 5 18 15l3 18c1 7-3 13-10 14s-14-3-16-10l-4-16c-1-6 2-12 7-15l2-2 2-1Z"
-            />
-            <path
-              className="fj-a__sleeve"
-              d="M138 128c7-4 17-4 25 1l11 8c5 3 6 10 2 14s-11 4-15 0l-9-7c-5-4-12-5-17-3-5 1-9-4-8-9 1-3 3-5 6-6l3-1Z"
-            />
-            <path className="fj-a__cuff" d="M158 132l14 9-4 7-14-9Z" />
-
-            {/* both hands as one clean grip on the rod */}
-            <path
-              className="fj-a__hand"
-              d="M162 116c8-5 20-3 24 5 4 7 1 16-7 18-9 3-19-1-22-9-3-6-1-11 5-14Z"
-            />
-            <path className="fj-a__hand" d="M156 128c6-3 14-2 18 3-4 3-11 4-16 2-3-1-4-3-2-5Z" />
-            <path
-              className="fj-a__knuckle"
-              d="M167 118c2 0 3 1 3 3M172 120c2 0 3 1 3 3M177 123c2 0 3 1 3 3"
-            />
-
-            {/* neck */}
-            <path className="fj-a__neck" d="M119 90c1-3 14-3 15 0l1 18c0 4-17 4-17 0l1-18Z" />
-            <path className="fj-a__neck-shade" d="M119 96c5 4 12 4 17 0l0 6c-5 4-12 4-17 0l0-6Z" />
-
-            {/* head + hat, lifted a touch so the neck reads */}
-            <g transform="translate(0 -5)">
-              <path
-                className="fj-a__head"
-                d="M124 56c-13 1-21 12-19 27 1 9 5 17 12 21 6 4 14 4 20-1 5-4 8-11 9-19l1-13c1-14-8-24-21-25l-3 1c3 0 4 1 3 6l-2-1Z"
-              />
-              <path
-                className="fj-a__head-shade"
-                d="M107 78c-1 10 2 20 9 26 4 3 9 4 14 3-9-1-16-9-19-19-1-3-2-7-3-10l-1 0Z"
-              />
-              <path className="fj-a__nose" d="M141 82l6 6-6 5-2-5Z" />
-              <path className="fj-a__brow" d="M131 74l8 1" />
-              <ellipse className="fj-a__ear" cx="106" cy="84" rx="4.5" ry="6.5" />
-              <path className="fj-a__ear-in" d="M105 81c2 1 3 4 2 7" />
-              <path className="fj-a__hair" d="M104 86c-2 6-1 12 3 17l3-2c-2-5-4-10-3-15l-3 0Z" />
-              <path
-                className="fj-a__hat-crown"
-                d="M103 66c-3-18 8-31 21-32 14-1 27 10 26 27l-1 8c-8-6-17-9-25-9-9 0-16 3-21 8l0-1Z"
-              />
-              <path
-                className="fj-a__hat-brim"
-                d="M92 68c7-9 22-13 33-13 12 0 27 4 34 12-5 9-20 13-34 13s-30-4-33-12Z"
-              />
-              <path className="fj-a__hat-brim-hi" d="M96 66c6-7 20-10 30-10 11 0 24 3 30 10" />
-              <path
-                className="fj-a__hat-band"
-                d="M105 64c5-4 13-7 19-7 7 0 15 3 20 7l-2 6c-6-4-12-6-18-6s-13 2-18 6l-1-6Z"
-              />
-            </g>
-          </g>
+          <linearGradient id="fjVest" x1="0.15" y1="0" x2="0.85" y2="1">
+            <stop offset="0" stopColor="#7d8650" />
+            <stop offset="0.6" stopColor="#5a6338" />
+            <stop offset="1" stopColor="#3d4426" />
+          </linearGradient>
+          <linearGradient id="fjFace" x1="0.1" y1="0" x2="0.9" y2="1">
+            <stop offset="0" stopColor="#e0ab82" />
+            <stop offset="0.6" stopColor="#d39a70" />
+            <stop offset="1" stopColor="#b17852" />
+          </linearGradient>
+          <linearGradient id="fjCap" x1="0" y1="0" x2="0.8" y2="1">
+            <stop offset="0" stopColor="#d27a3c" />
+            <stop offset="1" stopColor="#8f4820" />
+          </linearGradient>
         </defs>
 
         {/* ---- water reflection (clipped to below the waterline) ---- */}
@@ -228,27 +133,111 @@ export default function FishingRod({ phase = "ready" }) {
           <circle cx="176" cy="158" r="1.7" />
         </g>
 
-        {/* ---- the angler ---- */}
-        <ellipse className="fj-rig__sit-shadow" cx="128" cy="160" rx="38" ry="7" />
-        <use href="#fjAngler" />
+        {/* ---- the angler: seated on the dock edge, rod in both hands ---- */}
+        <ellipse className="fj-rig__sit-shadow" cx="132" cy="162" rx="30" ry="5" />
+        <g id="fjAngler" className="fj-a">
+          {/* far leg (behind), then near leg; shins hang over the dock face */}
+          <path className="fj-a__leg fj-a__leg--far" d="M121 152 L158 151" />
+          <path className="fj-a__shin fj-a__shin--far" d="M158 151 C160 162 161 178 161 194" />
+          <path className="fj-a__boot fj-a__boot--far"
+            d="M153 185 L168 185 L169 199 C176 199.5 182 202 182.5 207 L182.5 210 L153 210 Z" />
+          <path className="fj-a__leg" d="M122 157 L167 158" />
+          <path className="fj-a__shin" d="M167 158 C169 170 170 184 170.5 199" />
+          <path className="fj-a__knee-hi" d="M160 152.5 C164 151.5 169 152 172 155" />
+          <path className="fj-a__boot"
+            d="M162 190 L178.5 190 L179.5 204 C187.5 204.5 194 207.5 194.5 213 L194.5 216.5 L162 216.5 Z" />
+          <path className="fj-a__boot-sole" d="M161.5 214.5 H195 V218.5 H161.5 Z" />
+          <path className="fj-a__boot-band" d="M162 194 H178.8" />
 
-        {/* ---- the rod ---- */}
-        <path className="fj-rig__grip" d="M138 138 L156 112" />
-        <g className="fj-rig__reel-g">
-          <path className="fj-rig__reel-foot" d="M150 118 L146 128" />
-          <ellipse className="fj-rig__reel" cx="144" cy="132" rx="8" ry="10" />
-          <path className="fj-rig__reel-spool" d="M141 124 a8 10 0 0 0 0 16" />
-          <circle className="fj-rig__reel-knob" cx="134" cy="142" r="3" />
-          <path className="fj-rig__reel-bail" d="M138 123 q-9 8 -2 20" />
+          {/* far arm, behind the torso — swings with the rod */}
+          <g className="fj-a__rig">
+            <path className="fj-a__arm fj-a__arm--far" d="M140 104 L157 125.5" />
+            <path className="fj-a__fore fj-a__fore--far" d="M157 125.5 L177 136" />
+          </g>
+
+          {/* upper body: leans + breathes */}
+          <g className="fj-a__upper">
+            <g className="fj-a__breath">
+              <path className="fj-a__vest"
+                d="M113 160 C109 141 110 120 117 106 C121 99 128 95.5 136 95.5 C145 95.5 151 100.5 153 109 C155 120 154 138 150 152 L148 160 Z" />
+              <path className="fj-a__vest-hi"
+                d="M139 97.5 C146 99 150 104 151.5 111 C153 121 152.5 136 149.5 150 L144 151 C146 136 146.5 121 145 111 C144 105 142 100 139 97.5 Z" />
+              <path className="fj-a__seam" d="M113 156 C125 158.6 138 158.6 149.5 155.5" />
+              <path className="fj-a__pocket" d="M139.5 123 H150 V133.5 H139.5 Z" />
+              <path className="fj-a__flap" d="M139 123 H150.6 L150 126.5 H139.6 Z" />
+              <path className="fj-a__pocket" d="M137.5 139 H149 V150 H137.5 Z" />
+              <path className="fj-a__flap" d="M137 139 H149.6 L149 142.5 H137.6 Z" />
+              <path className="fj-a__zip" d="M146.8 101 C149 112 149.3 136 147.5 156" />
+
+              {/* neck + shirt collar */}
+              <path className="fj-a__neck" d="M131 85 L132.5 97 L143.5 97.5 L143 87 Z" />
+              <path className="fj-a__collar" d="M129 95.5 L137 100.5 L145.5 95.5 L146.5 100 L137.5 105.5 L128.5 100.5 Z" />
+
+              <g className="fj-a__head">
+                <path className="fj-a__hair" d="M124.5 69 C123.5 75 124.5 80.5 128 84.5 L131.5 83 C129.5 79 129 74 130 69.5 Z" />
+                <path className="fj-a__face"
+                  d="M124 74 C123 66 128 61 136 61 C145 61 150 66 150 72 C150 73 151 74 152 76 L154.5 80 C154 81.5 152.5 82 151 82 L151 83.5 C151.5 85 150.5 86 150 86.5 C149.5 88.5 147 90 143 90 C137 90 131 88 128 84 C125 81 124 77 124 74 Z" />
+                <path className="fj-a__face-shade"
+                  d="M124.2 76 C124.8 81 127 85 131 88 C135 90 139 90.5 142 90 C136 88.5 131 85 128.5 80 Z" />
+                <ellipse className="fj-a__cheek" cx="146.5" cy="80.5" rx="3.2" ry="2" />
+                <path className="fj-a__beard"
+                  d="M131 80 C133 86 138 89.4 144 89.6 C147.5 89.6 150 88 150.6 86 L150.2 84.6 C148 85.6 146 85.6 144 84.6 C141 83.2 138 82 135 79 Z" />
+                <path className="fj-a__beard" d="M146.5 83.6 C148.8 82.4 151 82.4 152.2 83.3 L151.2 84.5 C149.6 84.1 148.3 84.1 146.8 84.8 Z" />
+                <path className="fj-a__mouth" d="M147.2 85.4 C148.4 85.9 149.5 85.8 150.4 85.3" />
+                <path className="fj-a__eye-white" d="M143.4 75.6 Q145.6 74 147.8 75.3 Q145.6 77 143.4 75.6 Z" />
+                <circle className="fj-a__iris" cx="146.1" cy="75.5" r="1.15" />
+                <path className="fj-a__lid" d="M143.2 75.4 Q145.6 73.6 148 75.1" />
+                <path className="fj-a__brow" d="M142.3 72.4 Q145.6 70.8 149 72.1" />
+                <path className="fj-a__nostril" d="M151.6 80.6 Q152.6 81.2 153.4 80.6" />
+                <ellipse className="fj-a__ear" cx="133" cy="77" rx="3.2" ry="4.6" />
+                <path className="fj-a__ear-in" d="M132.4 74.5 C134.4 75.5 134.6 78.5 133 80" />
+                {/* baseball cap, brim towards the water */}
+                <path className="fj-a__cap"
+                  d="M123.5 72 C122 63 128 57.5 136.5 57.5 C145 57.5 151 62 151.5 70 C143 68.5 132 69 123.5 72 Z" />
+                <path className="fj-a__cap-seam" d="M137 57.8 C139 62 140 66 140 69" />
+                <path className="fj-a__cap-hi" d="M131 60 C135 58.6 141 58.8 145 61" />
+                <path className="fj-a__brim"
+                  d="M146.5 68.4 C153 67.3 160 68.2 164.5 70.8 C161 72.8 154 73.2 148.5 72.8 Z" />
+                <path className="fj-a__brim-shadow" d="M147.5 72 L151.6 72.1 L152 74.2 C150 73.9 148.6 73.3 147.5 72 Z" />
+              </g>
+            </g>
+          </g>
+
+          {/* rod, hands and near arm — one rig that casts around the shoulder */}
+          <g className="fj-a__rig">
+            <path className="fj-rig__grip" d="M124.5 156.4 L186 136" />
+            <circle className="fj-rig__butt" cx="124.5" cy="156.4" r="3.4" />
+            <path className="fj-rig__seat" d="M153 146.6 L167 142" />
+            <g className="fj-rig__reel-g">
+              <path className="fj-rig__reel-foot" d="M160 144.5 L159 149" />
+              <ellipse className="fj-rig__reel" cx="158.5" cy="155" rx="6.5" ry="7.8" />
+              <path className="fj-rig__reel-spool" d="M155.5 148.5 a6.5 7.8 0 0 0 0 13" />
+              <g className="fj-rig__crank">
+                <path className="fj-rig__crank-arm" d="M158.5 155 L152 159.5" />
+                <circle className="fj-rig__reel-knob" cx="152" cy="159.5" r="2.4" />
+              </g>
+            </g>
+            <path className="fj-rig__rod" d="M184 136.5 Q 262 108 336 108" stroke="url(#fjRodBlank)" />
+            <path className="fj-rig__rod-hl" d="M184 135.5 Q 262 107 336 107" />
+            <path className="fj-rig__guides" d="M184 136.5 Q 262 108 336 108" />
+
+            {/* far hand — fingers wrapped over the fore-grip */}
+            <path className="fj-a__hand fj-a__hand--far"
+              d="M173 133.5 C176 130.5 182 130.5 184.5 133.5 C186.5 136 185.6 140 182.5 141.4 C178.5 143 174 141.8 172.6 138.6 C172 136.8 172 135 173 133.5 Z" />
+            <path className="fj-a__knuckle" d="M176 133 C177.6 134 178 135.6 177.4 137.2 M180 132.4 C181.6 133.4 182 135 181.4 136.6" />
+
+            {/* near arm: sleeve, cuff, hand on the butt */}
+            <g className="fj-a__near">
+              <path className="fj-a__arm" d="M128 104 L124.5 131.5" />
+              <path className="fj-a__fore" d="M124.5 131.5 L145 145.5" />
+              <path className="fj-a__cuff" d="M141 142.8 L146.6 146.6" />
+              <path className="fj-a__hand"
+                d="M143 143.6 C146 141 152 141.5 154.5 144.5 C156.5 147 155.5 151 152 152.5 C148 154 143.5 152.5 142.5 149 C142 147 142 145 143 143.6 Z" />
+              <path className="fj-a__thumb" d="M149.5 143 C152.5 141.8 155.5 142.2 157 143.8" />
+              <path className="fj-a__knuckle" d="M146 145.6 C147.4 146.8 147.6 148.6 146.8 150.2 M150.2 145.2 C151.6 146.4 151.8 148.2 151 149.8" />
+            </g>
+          </g>
         </g>
-        <path className="fj-rig__rod" d="M154 114 Q 248 100 336 108" stroke="url(#fjRodBlank)" />
-        <path className="fj-rig__rod-hl" d="M154 113 Q 248 99 336 107" />
-        <g className="fj-rig__guides">
-          <ellipse cx="214" cy="106" rx="2" ry="3.4" />
-          <ellipse cx="266" cy="103" rx="1.8" ry="3" />
-          <ellipse cx="308" cy="105" rx="1.5" ry="2.4" />
-        </g>
-        <circle className="fj-rig__tip" cx="336" cy="108" r="2.4" />
       </svg>
 
       <div className="fj-rod__line" />

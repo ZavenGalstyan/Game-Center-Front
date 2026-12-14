@@ -4,8 +4,8 @@
  * `Kit` caches geometries, materials and canvas textures so the whole prison
  * shares a few dozen of each. Prop builders return a THREE.Group whose
  * origin sits on the floor at the prop's centre with its front facing +z;
- * the world rotates it to the prop's facing. Characters are small rigs with
- * pivoting limbs, animated by `animatePerson`.
+ * the world rotates it to the prop's facing. Characters are rigged human
+ * models (people.js).
  */
 import * as THREE from "three";
 
@@ -729,134 +729,5 @@ export function buildProp(kit, P, p, w, d, h, R) {
 }
 
 /* ================================================================== people */
-/**
- * A simple humanoid rig. o: {shirt, pants, skin, hair, cap, guard, beard}
- * Children are pivots so limbs can swing: legs at the hips, arms at the
- * shoulders. Height ≈ 1.8 m.
- */
-export function createPerson(kit, o) {
-  const root = new THREE.Group();
-  const body = new THREE.Group();
-  root.add(body);
-  const shirt = kit.mat(o.shirt, { rough: 0.9 });
-  const pants = kit.mat(o.pants ?? o.shirt, { rough: 0.9 });
-  const skin = kit.mat(o.skin, { rough: 0.8 });
-  const hair = kit.mat(o.hair ?? 0x222222, { rough: 0.9 });
-  const boots = kit.mat(0x1c1c1e, { rough: 0.7 });
-  const B = kit.box();
-  const S = kit.sphere(12);
-  const L = kit.geo("limb", () => new THREE.CylinderGeometry(0.5, 0.42, 1, 8).translate(0, -0.5, 0));
-  const hips = new THREE.Group();
-  hips.position.y = 0.95;
-  body.add(hips);
-  const torso = mesh(B, shirt, [0, 0.32, 0], [0.44, 0.62, 0.25]);
-  hips.add(torso);
-  hips.add(mesh(B, pants, [0, 0.0, 0], [0.42, 0.16, 0.24]));
-  if (o.guard) {
-    hips.add(mesh(B, kit.mat(0x111111, { rough: 0.6 }), [0, 0.06, 0], [0.46, 0.06, 0.27])); // belt
-    hips.add(mesh(B, kit.mat(0x111111), [0.2, 0.07, 0.08], [0.07, 0.12, 0.1])); // radio
-    hips.add(mesh(B, kit.mat(0xd8b54a, { metal: 0.6, rough: 0.3 }), [0.1, 0.5, 0.13], [0.07, 0.07, 0.01])); // badge
-    hips.add(mesh(B, kit.mat(0x1d2533, { rough: 0.8 }), [0, 0.52, 0], [0.47, 0.12, 0.27])); // shoulder yoke
-  } else {
-    hips.add(mesh(B, kit.mat(0xffffff, { rough: 0.9 }), [-0.12, 0.5, 0.127], [0.1, 0.05, 0.005])); // number patch
-  }
-  const neck = new THREE.Group();
-  neck.position.y = 0.66;
-  hips.add(neck);
-  neck.add(mesh(kit.cyl(8), skin, [0, 0.05, 0], [0.11, 0.1, 0.11]));
-  const head = new THREE.Group();
-  head.position.y = 0.2;
-  neck.add(head);
-  head.add(mesh(S, skin, [0, 0, 0], [0.22, 0.26, 0.24]));
-  head.add(mesh(S, skin, [0, -0.03, 0.115], [0.05, 0.06, 0.05])); // nose
-  for (const sx of [-1, 1]) head.add(mesh(S, kit.mat(0x111111), [sx * 0.05, 0.03, 0.105], [0.03, 0.025, 0.02]));
-  if (o.cap) {
-    head.add(mesh(kit.cyl(14), kit.mat(o.cap, { rough: 0.7 }), [0, 0.1, 0], [0.25, 0.09, 0.26]));
-    head.add(mesh(B, kit.mat(0x111111, { rough: 0.5 }), [0, 0.07, 0.14], [0.2, 0.02, 0.1]));
-    head.add(mesh(B, kit.mat(0xd8b54a, { metal: 0.6, rough: 0.3 }), [0, 0.12, 0.125], [0.05, 0.04, 0.01]));
-  } else {
-    head.add(mesh(S, hair, [0, 0.05, -0.015], [0.235, 0.21, 0.25]));
-  }
-  if (o.beard) head.add(mesh(S, hair, [0, -0.09, 0.06], [0.18, 0.12, 0.14]));
-  const limb = (x, y, len, mat, thick, end) => {
-    const pivot = new THREE.Group();
-    pivot.position.set(x, y, 0);
-    const upper = mesh(L, mat, [0, 0, 0], [thick, len * 0.5, thick]);
-    pivot.add(upper);
-    const knee = new THREE.Group();
-    knee.position.y = -len * 0.5;
-    pivot.add(knee);
-    knee.add(mesh(L, mat, [0, 0, 0], [thick * 0.9, len * 0.5, thick * 0.9]));
-    if (end) knee.add(end(len));
-    return { pivot, knee };
-  };
-  const legs = [-1, 1].map((sx) => limb(sx * 0.11, -0.02, 0.93, pants, 0.16, (len) => mesh(B, boots, [0, -len * 0.5 - 0.02, 0.04], [0.13, 0.08, 0.26])));
-  const arms = [-1, 1].map((sx) => limb(sx * 0.29, 0.58, 0.66, shirt, 0.12, (len) => mesh(S, skin, [0, -len * 0.5 - 0.04, 0], [0.09, 0.11, 0.09])));
-  for (const l of legs) hips.add(l.pivot);
-  for (const a of arms) hips.add(a.pivot);
-  // guards carry a flashlight (lit at night)
-  let torch = null;
-  if (o.guard) {
-    torch = new THREE.Group();
-    torch.add(mesh(kit.cyl(8), kit.mat(0x111111, { rough: 0.5 }), [0, 0, 0], [0.05, 0.22, 0.05], [Math.PI / 2, 0, 0]));
-    const lens = mesh(kit.cyl(10), kit.mat(0xfff2c8, { basic: true }), [0, 0, 0.115], [0.06, 0.01, 0.06], [Math.PI / 2, 0, 0]);
-    torch.add(lens);
-    torch.position.set(0, -0.66 * 0.5 - 0.06, 0.06);
-    torch.rotation.x = Math.PI / 2; // point along the forearm
-    arms[1].knee.add(torch);
-    torch.userData.lens = lens;
-  }
-  root.userData.rig = { body, hips, head, neck, legs, arms, torch };
-  root.traverse((m) => {
-    if (m.isMesh) {
-      m.castShadow = true;
-      m.receiveShadow = false;
-    }
-  });
-  return root;
-}
-
-/** Drives a rig: speed (m/s), phase (distance-based), pose 'stand'|'sit', look (rad). */
-export function animatePerson(root, { speed = 0, phase = 0, pose = "stand", t = 0, torch = false, alert = 0, crouch = false }) {
-  const R = root.userData.rig;
-  const walk = Math.min(1, speed / 1.6);
-  const run = Math.max(0, Math.min(1, (speed - 2.2) / 2));
-  const sw = Math.sin(phase * 2.2);
-  if (pose === "sit") {
-    R.hips.position.y = 0.5;
-    for (const l of R.legs) {
-      l.pivot.rotation.x = -Math.PI / 2;
-      l.knee.rotation.x = Math.PI / 2;
-    }
-    R.arms.forEach((a, i) => {
-      a.pivot.rotation.x = -0.6 + Math.sin(t * 1.3 + i) * 0.05;
-      a.knee.rotation.x = -0.5;
-      a.pivot.rotation.z = 0;
-    });
-    R.hips.rotation.x = 0;
-    R.head.rotation.x = 0.15 + Math.sin(t * 0.7) * 0.05;
-    return;
-  }
-  const amp = 0.55 * walk + 0.35 * run;
-  R.hips.position.y = 0.95 + Math.abs(Math.cos(phase * 2.2)) * 0.04 * walk - (crouch ? 0.25 : 0);
-  R.hips.rotation.x = run * 0.18;
-  R.legs[0].pivot.rotation.x = sw * amp;
-  R.legs[1].pivot.rotation.x = -sw * amp;
-  R.legs[0].knee.rotation.x = Math.max(0, -sw) * amp * 1.2 + 0.05;
-  R.legs[1].knee.rotation.x = Math.max(0, sw) * amp * 1.2 + 0.05;
-  const breathe = Math.sin(t * 1.6) * 0.03;
-  R.arms[0].pivot.rotation.x = -sw * amp * 0.8 + breathe;
-  R.arms[0].knee.rotation.x = -0.2 - run * 0.9;
-  R.arms[0].pivot.rotation.z = -0.06;
-  if (torch) {
-    // flashlight arm held forward
-    R.arms[1].pivot.rotation.x = -1.25 - alert * 0.15;
-    R.arms[1].knee.rotation.x = -0.1;
-    R.arms[1].pivot.rotation.z = 0.15;
-  } else {
-    R.arms[1].pivot.rotation.x = sw * amp * 0.8 - breathe;
-    R.arms[1].knee.rotation.x = -0.2 - run * 0.9;
-    R.arms[1].pivot.rotation.z = 0.06;
-  }
-  R.head.rotation.x = 0;
-}
+// Inmates and guards are rigged, skinned human models — see people.js.
+export { createPerson, animatePerson, loadPeople } from "./people.js";
