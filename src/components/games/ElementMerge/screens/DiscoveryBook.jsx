@@ -5,13 +5,16 @@ import { ELEMENTS, getElement } from "../data/elements.js";
 import { CHAPTERS } from "../data/chapters.js";
 import { recipesForResult } from "../engine/discoveryEngine.js";
 import { recipeKey } from "../data/recipes.js";
+import { ERAS, eraIndexOf } from "../data/eras.js";
+import { translateGameText } from "../../../../i18n/activeGameText.js";
 
-function BookEntry({ el, discovered, discoveryNumber, foundKeys }) {
+function BookEntry({ el, discovered, discoveryNumber, foundKeys, sealedEra }) {
   if (!discovered) {
     return (
-      <div className="em-book-entry em-book-entry--locked">
+      <div className={`em-book-entry em-book-entry--locked${el.rare ? " em-book-entry--rare" : ""}`}>
         <div className="em-book-entry__art em-book-entry__art--silhouette" />
-        <span className="em-book-entry__name">???</span>
+        <span className="em-book-entry__name">{el.rare ? "Rare ???" : "???"}</span>
+        {sealedEra && <span className="em-book-entry__num">{`Sealed until the ${sealedEra} era`}</span>}
       </div>
     );
   }
@@ -38,7 +41,7 @@ function BookEntry({ el, discovered, discoveryNumber, foundKeys }) {
   );
 }
 
-export default function DiscoveryBook({ discoveredIds, discoveredRecipeKeys, onBack }) {
+export default function DiscoveryBook({ discoveredIds, discoveredRecipeKeys, eras = 5, onBack }) {
   const [query, setQuery] = useState("");
   const [chapterFilter, setChapterFilter] = useState("all");
 
@@ -56,7 +59,7 @@ export default function DiscoveryBook({ discoveredIds, discoveredRecipeKeys, onB
     const els = ELEMENTS.filter((e) => e.chapter === c.id).filter((e) => {
       if (!q) return true;
       if (!discoveredSet.has(e.id)) return false;
-      return e.name.toLowerCase().includes(q);
+      return e.name.toLowerCase().includes(q) || translateGameText(e.name).toLowerCase().includes(q);
     });
     const discoveredInChapter = ELEMENTS.filter((e) => e.chapter === c.id && discoveredSet.has(e.id)).length;
     const totalInChapter = ELEMENTS.filter((e) => e.chapter === c.id).length;
@@ -104,6 +107,7 @@ export default function DiscoveryBook({ discoveredIds, discoveredRecipeKeys, onB
                   discovered={discoveredSet.has(el.id)}
                   discoveryNumber={discoveryNumber.get(el.id)}
                   foundKeys={foundKeys}
+                  sealedEra={eraIndexOf(el.id) >= eras ? ERAS[eraIndexOf(el.id)].name : null}
                 />
               ))}
             </div>

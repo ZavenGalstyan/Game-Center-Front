@@ -273,6 +273,17 @@ export const RECIPES = [
   ["dust", "space", "cosmic_dust"],
   ["supernova", "gravity", "pulsar"],
   ["black_hole", "galaxy", "quasar"],
+
+  // ================================================================ RARE
+  ["ocean", "sand", "pearl"],
+  ["bird", "fire", "phoenix"],
+  ["lizard", "volcano", "dragon"],
+  ["stone", "life", "golem"],
+  ["rain", "sun", "rainbow"],
+  ["horse", "rainbow", "unicorn"],
+  ["night", "lightning", "aurora"],
+  ["life", "exoplanet", "alien"],
+  ["clock", "wormhole", "time_machine"],
 ];
 
 /** Sorted "a|b" key — the single normalization point for every pair lookup. */

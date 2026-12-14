@@ -17,7 +17,7 @@ const ElementToken = forwardRef(function ElementToken(
   return (
     <div
       ref={ref}
-      className={`em-token em-token--${variant}${dimmed ? " em-token--dimmed" : ""} ${className}`}
+      className={`em-token em-token--${variant} em-fam--${el.family}${el.rare ? " em-token--rare" : ""}${dimmed ? " em-token--dimmed" : ""} ${className}`}
       style={style}
       data-element-id={elementId}
       {...rest}

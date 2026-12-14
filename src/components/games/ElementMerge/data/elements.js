@@ -279,6 +279,18 @@ export const ELEMENTS = [
   { id: "cosmic_dust", name: "Cosmic Dust", chapter: "cosmos", family: "cosmic", desc: "Dust that never settled — it just kept floating." },
   { id: "pulsar", name: "Pulsar", chapter: "cosmos", family: "cosmic", desc: "A supernova's leftover, spinning and precise." },
   { id: "quasar", name: "Quasar", chapter: "cosmos", family: "cosmic", desc: "A black hole bright enough to outshine its galaxy." },
+  // ================================================================ RARE
+  // Optional wonders — unusual pairings that reward curiosity (Insight +2
+  // each, golden reveal). Each lives in the chapter whose era can make it.
+  { id: "pearl", name: "Pearl", chapter: "world", family: "mineral", rare: true, desc: "A grain of sand the ocean polished for a thousand years." },
+  { id: "phoenix", name: "Phoenix", chapter: "life", family: "creature", rare: true, desc: "A bird that treats fire as a beginning, not an end." },
+  { id: "dragon", name: "Dragon", chapter: "life", family: "creature", rare: true, desc: "A lizard that grew up inside a volcano." },
+  { id: "golem", name: "Golem", chapter: "life", family: "mineral", rare: true, desc: "Stone that was told it could live." },
+  { id: "rainbow", name: "Rainbow", chapter: "cosmos", family: "air", rare: true, desc: "Sunlight and rain, briefly in perfect agreement." },
+  { id: "unicorn", name: "Unicorn", chapter: "cosmos", family: "creature", rare: true, desc: "A horse that galloped across a rainbow." },
+  { id: "aurora", name: "Aurora", chapter: "cosmos", family: "cosmic", rare: true, desc: "Lightning painted slowly across the night." },
+  { id: "alien", name: "Alien", chapter: "cosmos", family: "creature", rare: true, desc: "Life that grew up under a different sun." },
+  { id: "time_machine", name: "Time Machine", chapter: "cosmos", family: "mechanical", rare: true, desc: "A clock wired straight into a wormhole." },
 ];
 
 export const ELEMENT_INDEX = new Map(ELEMENTS.map((e) => [e.id, e]));

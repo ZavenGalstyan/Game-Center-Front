@@ -11,6 +11,7 @@
  */
 import { ELEMENT_INDEX, STARTER_IDS } from "../data/elements.js";
 import { ELEMENTS } from "../data/elements.js";
+import { unlockedEraCount, allMissionsDone } from "../data/eras.js";
 
 const KEY = "element-merge-progress";
 const SAVE_VERSION = 1;
@@ -37,6 +38,10 @@ export function defaultState() {
     favorites: [],
     settings: { ...DEFAULT_SETTINGS },
     achievements: [],
+    insightSpent: 0, // Insight is derived from rewards earned (missions, achievements, rares) minus this
+    tutorial: 0, // 0 = first combine, 1 = world/missions tip, 2 = done
+    seenEras: 1, // eras whose unlock celebration has played
+    worldDone: false, // final completion celebration shown
     statistics: {
       totalDiscoveries: STARTER_IDS.length,
       totalCombinations: 0,
@@ -125,9 +130,17 @@ export function loadState() {
   }
   statistics.totalDiscoveries = Math.max(statistics.totalDiscoveries, discovered.length);
 
+  const int = (v, d) => (Number.isFinite(v) ? Math.max(0, Math.floor(v)) : d);
+  const legacy = discovered.length > STARTER_IDS.length;
+
   return {
     saveVersion: SAVE_VERSION,
     discovered,
+    insightSpent: int(raw.insightSpent, 0),
+    tutorial: Math.min(2, int(raw.tutorial, legacy ? 2 : 0)),
+    // Older saves never saw the era celebrations — don't replay them all at once.
+    seenEras: Math.min(5, Math.max(1, int(raw.seenEras, unlockedEraCount(discoveredSet)))),
+    worldDone: raw.worldDone === undefined ? allMissionsDone(discoveredSet) : Boolean(raw.worldDone),
     discoveredRecipes,
     workspace,
     recent,

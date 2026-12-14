@@ -20,6 +20,7 @@ export default function Achievements({ earnedIds, onBack }) {
                 <span className="em-ach-row__name">{a.name}</span>
                 <span className="em-ach-row__desc">{a.desc}</span>
               </div>
+              <span className="em-ach-row__reward">{`+${a.reward ?? 1} ◆`}</span>
             </div>
           );
         })}
