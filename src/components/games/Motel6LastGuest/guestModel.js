@@ -196,6 +196,18 @@ function ball(r, mat, sx = 1, sy = 1, sz = 1, seg = 14) {
   return m;
 }
 
+let _browGeo = null;
+const BROW_GEO = () => {
+  if (!_browGeo) {
+    _browGeo = new THREE.CapsuleGeometry(0.0034, 0.024, 3, 8);
+    _browGeo.rotateZ(Math.PI / 2);
+    _browGeo.scale(1, 0.8, 0.7);
+  }
+  return _browGeo;
+};
+let _fingerGeo = null;
+const FINGER_GEO = () => (_fingerGeo ||= new THREE.CapsuleGeometry(0.0072, 0.034, 3, 6));
+
 function buildHead(f, variant, mats) {
   const d = headDims(f);
   const head = new THREE.Group();
@@ -211,11 +223,11 @@ function buildHead(f, variant, mats) {
     head.add(ear);
   }
   if (!blank) {
-    const eyeY = 0.012, eyeX = d.x * 0.36, eyeZ = d.z * 0.745;
+    const eyeY = 0.012, eyeX = d.x * 0.36, eyeZ = d.z * 0.728;
     for (const s of [-1, 1]) {
       const eg = new THREE.Group();
       eg.position.set(s * eyeX, eyeY, eyeZ);
-      const white = ball(0.0128, mats.white, 1, 1, 1, 16);
+      const white = ball(0.0128, mats.white, 1, 0.94, 0.9, 16);
       eg.add(white);
       const iris = new THREE.Mesh(new THREE.CircleGeometry(0.0064, 18), mats.iris);
       iris.position.z = 0.0127;
@@ -236,16 +248,18 @@ function buildHead(f, variant, mats) {
       parts.eyes.push({ white, iris, pupil, glint });
       parts.lids.push(lid);
       // brow
-      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.0048, 0.009), mats.brow);
-      brow.position.set(s * eyeX, eyeY + 0.022, eyeZ + 0.012);
+      // tapered, slightly arched brow (capsule) instead of a flat box
+      const brow = new THREE.Mesh(BROW_GEO(), mats.brow);
+      brow.scale.set(f.age >= 2 ? 1.1 : 1, f.body === "f" ? 0.7 : 1, 1);
+      brow.position.set(s * eyeX, eyeY + 0.021, eyeZ + 0.011);
       brow.rotation.z = s * (f.mouth === "frown" ? 0.12 : -0.07);
       brow.rotation.y = s * -0.2;
       head.add(brow);
       parts.brows.push(brow);
     }
     // nose: bridge + tip + nostrils
-    const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.013, 0.042, 0.02), mats.skin);
-    bridge.position.set(0, -0.006, d.z * 0.86);
+    const bridge = ball(0.0105, mats.skin, 0.72, 2.0, 0.95, 12);
+    bridge.position.set(0, -0.008, d.z * 0.875);
     bridge.rotation.x = -0.22;
     head.add(bridge);
     const tip = ball(0.012, mats.skin, 1.05, 0.85, 0.95, 12);
@@ -266,17 +280,19 @@ function buildHead(f, variant, mats) {
     const thin = f.mouth === "thin" ? 0.7 : 1;
     const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.0038 * thin, 0.026, 4, 10), mats.lip);
     upper.rotation.z = Math.PI / 2;
+    upper.scale.set(0.8, 1, 0.6); // flatter lips that sit into the face, not stacked tubes
     upper.position.set(0, mouthY + 0.002, mouthZ + 0.001);
     head.add(upper);
     const lowerLip = new THREE.Mesh(new THREE.CapsuleGeometry(0.0048 * thin, 0.022, 4, 10), mats.lip);
     lowerLip.rotation.z = Math.PI / 2;
-    lowerLip.position.set(0, mouthY - 0.006, mouthZ);
+    lowerLip.scale.set(0.85, 1, 0.65);
+    lowerLip.position.set(0, mouthY - 0.006, mouthZ - 0.001);
     head.add(lowerLip);
     parts.lowerLip = lowerLip;
     parts.lowerLipY = lowerLip.position.y;
     const lift = f.mouth === "smile" ? 0.0045 : f.mouth === "frown" ? -0.004 : 0;
     for (const s of [-1, 1]) {
-      const corner = ball(0.0036 * thin, mats.lip, 1, 1, 1, 8);
+      const corner = ball(0.0026 * thin, mats.lip, 1, 1, 0.7, 8);
       corner.position.set(s * 0.0175, mouthY - 0.002 + lift, mouthZ - 0.004);
       head.add(corner);
     }
@@ -382,10 +398,11 @@ function addHair(head, f, d, mats) {
 function addBeard(head, f, d, mats) {
   const m = mats.beard;
   if (f.beard === "full") {
-    const chin = new THREE.Mesh(sculpt(new THREE.SphereGeometry(1, 26, 14, Math.PI * 0.5 - 1.45, 2.9, 2.05, 1.0), d, 1.07), m);
+    const chin = new THREE.Mesh(sculpt(new THREE.SphereGeometry(1, 26, 14, Math.PI * 0.5 - 1.4, 2.8, 2.1, 0.95), d, 1.04), m);
     head.add(chin);
+    // short cheek growth, set lower and blended toward the skin (no hard mask edge)
     for (const s of [-1, 1]) {
-      const cheek = new THREE.Mesh(sculpt(new THREE.SphereGeometry(1, 14, 10, s > 0 ? Math.PI * 0.5 - 1.5 : Math.PI * 0.5 + 0.62, 0.88, 1.55, 0.6), d, 1.05), m);
+      const cheek = new THREE.Mesh(sculpt(new THREE.SphereGeometry(1, 14, 10, s > 0 ? Math.PI * 0.5 - 1.45 : Math.PI * 0.5 + 0.7, 0.75, 1.9, 0.35), d, 1.02), mats.beardSoft);
       head.add(cheek);
     }
   }
@@ -441,7 +458,7 @@ function garmentPoints(outfit, fem) {
   const t = torsoPoints(fem).map(([r, y]) => [r + 0.014, y]);
   if (outfit === "coat") return [[fem ? 0.23 : 0.21, 0.4], [0.19, 0.6], [0.172, 0.8], ...t.filter(([, y]) => y > 0.85)];
   if (outfit === "hoodie") return [[0.15, 0.86], ...t.filter(([, y]) => y > 0.9)];
-  return [[0.158, 0.84], ...t.filter(([, y]) => y > 0.88)];
+  return [[0.172, 0.83], [0.166, 0.88], ...t.filter(([, y]) => y > 0.92)]; // hem flares clear of belt / hips
 }
 
 /**
@@ -454,7 +471,7 @@ export function buildGuest(f, { variant = "normal", mood = "calm", seed = "x" } 
   const outfit = variant === "other" ? "coat" : f.outfit || (f.age >= 2 ? "coat" : "jacket");
   const height = f.height || (fem ? 1.58 + (h % 15) / 100 : 1.68 + (h % 20) / 100);
   const H = (height / 1.75) * (variant === "other" ? 1.1 : 1);
-  const build = 0.94 + ((h >> 5) % 14) / 100;
+  const build = 0.94 + ((h >>> 5) % 14) / 100;
   const skinHex = SKIN[f.skin] || SKIN[1];
   const hairHex = HAIR[f.hair] || HAIR.brown;
   const blank = variant === "other";
@@ -475,15 +492,16 @@ export function buildGuest(f, { variant = "normal", mood = "calm", seed = "x" } 
     buzz: std(mix(hairHex, skinHex, 0.38), 0.85),
     part: std(skinHex, 0.8),
     beard: std(hairHex, 0.85),
+    beardSoft: std(mix(hairHex, skinHex, 0.3), 0.9), // cheek beard blends toward the skin
     capCloth: std(0x7a2420, 0.85),
     frame: std(0x141414, 0.4),
     lens: new THREE.MeshStandardMaterial({ color: 0xaac0d0, roughness: 0.05, transparent: true, opacity: 0.18, depthWrite: false }),
     coat: std(blank ? 0x0e0e10 : f.coat, outfit === "suit" ? 0.6 : 0.88, { side: THREE.DoubleSide }),
     coatDark: std(mix(blank ? "#0e0e10" : f.coat, "#000", 0.3), 0.85),
     shirt: std(outfit === "suit" ? 0xe8e4dc : outfit === "dress" ? f.coat : SHIRTS[h % SHIRTS.length], 0.85),
-    pants: std(outfit === "dress" ? 0x2a2226 : PANTS[(h >> 3) % PANTS.length], 0.9),
-    shoe: std(SHOES[(h >> 7) % SHOES.length], 0.45),
-    tie: std(TIES[(h >> 9) % TIES.length], 0.6),
+    pants: std(outfit === "dress" ? 0x2a2226 : PANTS[(h >>> 3) % PANTS.length], 0.9),
+    shoe: std(SHOES[(h >>> 7) % SHOES.length], 0.45),
+    tie: std(TIES[(h >>> 9) % TIES.length], 0.6),
   };
   const root = new THREE.Group();
   const body = new THREE.Group();
@@ -500,6 +518,7 @@ export function buildGuest(f, { variant = "normal", mood = "calm", seed = "x" } 
     hip.add(thigh);
     const knee = new THREE.Group();
     knee.position.y = -0.43;
+    knee.add(ball(0.052, mats.pants, 1, 1, 1, 10)); // knee joint: no gap when the leg bends
     const shin = cyl(0.05, 0.04, 0.41, mats.pants);
     shin.position.y = -0.205;
     knee.add(shin);
@@ -516,7 +535,7 @@ export function buildGuest(f, { variant = "normal", mood = "calm", seed = "x" } 
     body.add(hip);
     legs.push({ hip, knee, s });
   }
-  const pelvis = ball(0.16, mats.pants, fem ? 1.08 : 1, 0.5, 0.68, 16);
+  const pelvis = ball(0.15, mats.pants, fem ? 1.08 : 1, 0.5, 0.62, 16);
   pelvis.position.y = 0.93;
   body.add(pelvis);
 
@@ -560,7 +579,7 @@ export function buildGuest(f, { variant = "normal", mood = "calm", seed = "x" } 
       tie.rotation.x = 0.06;
       spine.add(tie);
     }
-    const belt = cyl(0.152, 0.152, 0.03, mats.coatDark, 18);
+    const belt = cyl(0.142, 0.142, 0.03, mats.coatDark, 18);
     belt.scale.z = 0.66;
     belt.position.y = 0.9 + off;
     spine.add(belt);
@@ -575,34 +594,45 @@ export function buildGuest(f, { variant = "normal", mood = "calm", seed = "x" } 
   const arms = [];
   const longArm = variant === "twisted" ? 1.45 : 1;
   for (const s of [-1, 1]) {
-    const pad = ball(0.058, mats.coat, 1.05, 0.78, 0.92, 14);
-    pad.position.set(s * S, 1.405 + off, 0);
+    const pad = ball(0.05, mats.coat, 1.05, 0.8, 0.95, 14);
+    pad.position.set(s * (S - 0.004), 1.4 + off, 0);
     spine.add(pad);
     const shoulder = new THREE.Group();
     shoulder.position.set(s * (S + 0.01), 1.41 + off, 0);
-    const upper = cyl(0.05, 0.044, 0.3, mats.coat);
+    const upper = cyl(fem ? 0.04 : 0.045, fem ? 0.034 : 0.038, 0.3, mats.coat);
     upper.position.y = -0.15;
     shoulder.add(upper);
     const elbow = new THREE.Group();
     elbow.position.y = -0.3;
-    const fore = cyl(0.044, 0.036, 0.25 * longArm, mats.coat);
+    const elbowJ = ball(fem ? 0.035 : 0.039, mats.coat, 1, 1, 1, 10); // fills the gap when the elbow bends
+    elbow.add(elbowJ);
+    const fore = cyl(fem ? 0.034 : 0.038, fem ? 0.028 : 0.031, 0.25 * longArm, mats.coat);
     fore.position.y = -0.125 * longArm;
     elbow.add(fore);
-    const cuff = cyl(0.036, 0.034, 0.02, mats.shirt);
+    const cuff = cyl(fem ? 0.03 : 0.033, fem ? 0.029 : 0.032, 0.02, mats.shirt);
+    const wrist = cyl(0.019, 0.021, 0.04, mats.skin, 8);
+    wrist.position.y = -0.27 * longArm;
+    elbow.add(wrist);
     cuff.position.y = -0.252 * longArm;
     elbow.add(cuff);
     const hand = new THREE.Group();
     hand.position.y = -0.265 * longArm;
-    const palm = ball(0.03, mats.skin, 0.95, 1.35, 0.5, 10);
-    palm.position.y = -0.035;
+    const hs = fem ? 0.88 : 1;
+    const palm = ball(0.028 * hs, mats.skin, 1.05, 1.3, 0.48, 10);
+    palm.position.y = -0.034 * hs;
     hand.add(palm);
-    const fingers = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.03, 3, 8), mats.skin);
-    fingers.scale.set(1.9, 1, 0.75);
-    fingers.position.set(0, -0.08, 0.004);
-    fingers.rotation.x = 0.25;
-    hand.add(fingers);
-    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.008, 0.026, 3, 6), mats.skin);
-    thumb.position.set(-s * 0.026, -0.04, 0.01);
+    // four slightly curled fingers (one shared capsule geometry) + thumb
+    for (let i = 0; i < 4; i++) {
+      const fg = new THREE.Mesh(FINGER_GEO(), mats.skin);
+      const len = [0.92, 1, 0.96, 0.8][i];
+      fg.scale.set(hs, len * hs, hs);
+      fg.position.set((-0.018 + i * 0.012) * hs, (-0.078 + (1 - len) * 0.02) * hs, 0.004);
+      fg.rotation.x = 0.28;
+      hand.add(fg);
+    }
+    const thumb = new THREE.Mesh(FINGER_GEO(), mats.skin);
+    thumb.scale.set(1.05 * hs, 0.8 * hs, 1.05 * hs);
+    thumb.position.set(-s * 0.026 * hs, -0.042 * hs, 0.012);
     thumb.rotation.z = -s * 0.5;
     hand.add(thumb);
     elbow.add(hand);
@@ -682,11 +712,15 @@ export function buildGuest(f, { variant = "normal", mood = "calm", seed = "x" } 
     body.position.y = moving ? Math.abs(Math.sin(ph)) * 0.018 : 0;
     // weight shift / breathing
     const breathe = Math.sin(st.t * (nervous ? 2.6 : 1.6));
-    spine.scale.set(1 + breathe * (still ? 0.002 : 0.007), 1, 1 + breathe * (still ? 0.002 : 0.01));
+    // breathing: chest expands front-to-back and shoulders rise slightly (head is not squashed)
+    spine.scale.set(1 + breathe * (still ? 0.001 : 0.003), 1 + breathe * (still ? 0.001 : 0.004), 1 + breathe * (still ? 0.002 : 0.009));
+    head.scale.set(1 / spine.scale.x, 1 / spine.scale.y, 1 / spine.scale.z);
     const sway = still ? 0 : Math.sin(st.t * 0.45) * (nervous ? 0.018 : 0.01);
     body.position.x = sway * (1 - amp);
     spine.rotation.z = -sway * 0.6;
     spine.rotation.x = (f.age >= 2 ? 0.07 : 0.015) + w * 0.06 + (moving ? 0.04 : 0);
+    spine.rotation.y = moving ? Math.sin(ph) * 0.07 : 0; // shoulders counter-rotate against the hips
+    body.rotation.y = moving ? -Math.sin(ph) * 0.03 : 0;
     // arms: walk swing ⇄ hands on the counter
     if (nervous && w > 0.5) st.fidget += dt * 9;
     for (const A of arms) {
@@ -713,8 +747,9 @@ export function buildGuest(f, { variant = "normal", mood = "calm", seed = "x" } 
       const k = Math.min(1, dt * (nervous ? 9 : 4));
       st.lookY += (gy * w - st.lookY) * k;
       st.lookP += (gp * w - st.lookP) * k;
-      head.rotation.y = st.lookY;
-      head.rotation.x = st.lookP + (f.age >= 2 ? 0.06 : 0);
+      const nod = st.talk > 0 ? Math.sin(st.t * 3.1) * 0.025 + Math.sin(st.t * 1.7) * 0.015 : 0;
+      head.rotation.y = st.lookY + (st.talk > 0 ? Math.sin(st.t * 1.3) * 0.03 : 0);
+      head.rotation.x = st.lookP + (f.age >= 2 ? 0.06 : 0) + nod;
       head.rotation.z = nervous ? Math.sin(st.t * 1.3) * 0.03 : 0;
     }
     // blinking (the still ones never blink)
