@@ -32,8 +32,8 @@ export const FIGHTERS = [
       hair: "Hair_SimpleParted",
       hairColor: "#141210",
       shells: [
-        { kind: "gi", color: "#d6d8da", trim: "#c4c8ce" },
-        { kind: "giPants", color: "#d2d4d6" },
+        { kind: "gi", color: "#b4b8be", trim: "#a4a9b1" },
+        { kind: "giPants", color: "#b0b4ba" },
       ],
       paint: { hands: "#e6dccd", handsTo: 0.08, feet: null },
       gear: [

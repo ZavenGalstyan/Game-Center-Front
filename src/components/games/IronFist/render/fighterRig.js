@@ -19,7 +19,6 @@
  */
 import * as THREE from "three";
 import { clone as skClone } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { fabricNormal } from "./textures.js";
 
 const HAIRS = ["Hair_Buzzed", "Hair_SimpleParted", "Hair_Beard", "Hair_Long", "Hair_Buns", "Hair_BuzzedFemale"];
 const col = (c) => new THREE.Color(c);
@@ -31,6 +30,14 @@ const col = (c) => new THREE.Color(c);
  * off (shell offset along the normal), flare(y) (extra looseness).
  */
 export function garmentRegion(kind, L) {
+  const R = baseRegion(kind, L);
+  // Sleeved tops: in the T-pose the tops of the shoulders (trapezius / deltoids)
+  // sit ABOVE the neck bone, so a flat neckline left bare skin holes there.
+  // Outside the neck the garment rises to cover the whole shoulder line.
+  if (R && (kind === "gi" || kind === "jacket" || kind === "suitTop")) R.collar = [L.collarX, L.collarLift];
+  return R;
+}
+function baseRegion(kind, L) {
   const N = L.neck;
   const P = L.pelvis;
   const K = L.knee;
@@ -65,7 +72,8 @@ const LEG_KINDS = new Set(["giPants", "pants", "shorts", "leggings"]);
 
 function inRegion(R, x, y, z) {
   const ax = Math.abs(x);
-  if (y < R.yLo || y > R.yHi || ax > R.xMax) return false;
+  const yHi = R.collar && ax > R.collar[0] ? R.yHi + R.collar[1] : R.yHi;
+  if (y < R.yLo || y > yHi || ax > R.xMax) return false;
   if (R.vneck && y > R.vneck[0] && z > 0 && ax < (y - R.vneck[0]) * R.vneck[1]) return false;
   if (R.arm && ax > R.arm[0] && y > R.arm[1]) return false;
   return true;
@@ -150,6 +158,7 @@ function skinMaterial(src, look, assets, body, L, shared) {
     uTopR: { value: new THREE.Vector4(rt?.yLo ?? 0, (rt?.yHi ?? 0) - 0.004, (rt?.xMax ?? 0) - 0.004, rt?.vneck ? rt.vneck[0] : 9) },
     uTopV: { value: new THREE.Vector2(rt?.vneck ? rt.vneck[1] : 0, rt?.arm ? 1 : 0) },
     uTopA: { value: new THREE.Vector2(rt?.arm ? rt.arm[0] : 9, rt?.arm ? rt.arm[1] : 9) },
+    uTopS: { value: new THREE.Vector2(rt?.collar ? rt.collar[0] : 9, rt?.collar ? rt.collar[1] : 0) },
     uLegOn: { value: rl ? 1 : 0 },
     uLegC: { value: col(leg?.color || "#000") },
     uLegR: { value: new THREE.Vector3((rl?.yLo ?? 0) + 0.004, (rl?.yHi ?? 0) - 0.004, rl?.xMax ?? 0) },
@@ -174,7 +183,7 @@ function skinMaterial(src, look, assets, body, L, shared) {
         "#include <common>",
         `#include <common>
 varying vec3 vBind;
-uniform float uTopOn; uniform vec3 uTopC; uniform vec4 uTopR; uniform vec2 uTopV; uniform vec2 uTopA;
+uniform float uTopOn; uniform vec3 uTopC; uniform vec4 uTopR; uniform vec2 uTopV; uniform vec2 uTopA; uniform vec2 uTopS;
 uniform float uLegOn; uniform vec3 uLegC; uniform vec3 uLegR;
 uniform float uHandOn; uniform vec3 uHandC; uniform float uHandX;
 uniform float uFootOn; uniform vec3 uFootC; uniform float uFootY;
@@ -190,7 +199,7 @@ float clothMask = 0.0;`
     float ax = abs(b.x);
     float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
     vec3 paintC = vec3(0.0);
-    float top = uTopOn * step(uTopR.x, b.y) * step(b.y, uTopR.y) * step(ax, uTopR.z);
+    float top = uTopOn * step(uTopR.x, b.y) * step(b.y, uTopR.y + step(uTopS.x, ax) * uTopS.y) * step(ax, uTopR.z);
     if (b.y > uTopR.w && b.z > 0.0 && ax < (b.y - uTopR.w) * uTopV.x) top = 0.0;
     if (uTopV.y > 0.5 && ax > uTopA.x && b.y > uTopA.y) top = 0.0;
     float leg = uLegOn * step(uLegR.x, b.y) * step(b.y, uLegR.y) * step(ax, uLegR.z);
@@ -228,19 +237,15 @@ float clothMask = 0.0;`
 function clothMaterial(spec, L, shared) {
   const R = garmentRegion(spec.kind, L);
   const base = col(spec.color);
-  const m = new THREE.MeshPhysicalMaterial({
+  // Plain standard PBR: the old physical sheen + tiled weave normal map cost an
+  // extra BRDF lobe per pixel and shimmered into a "fishnet" moiré at fight distance.
+  const m = new THREE.MeshStandardMaterial({
     color: base,
-    roughness: spec.kind === "suitTop" || spec.kind === "leggings" ? 0.5 : 0.82,
+    roughness: spec.kind === "suitTop" || spec.kind === "leggings" ? 0.55 : 0.88,
     metalness: 0,
-    sheen: 0.35,
-    sheenRoughness: 0.7,
-    sheenColor: base.clone().lerp(new THREE.Color("#ffffff"), 0.2),
-    normalMap: fabricNormal(),
-    normalScale: new THREE.Vector2(0.35, 0.35),
     side: THREE.DoubleSide,
     envMapIntensity: 0.8,
   });
-  m.normalMap.repeat.set(18, 18);
   const pattern = { none: 0, flame: 1, bolt: 2 }[spec.pattern || "none"];
   const u = {
     uTrim: { value: col(spec.trim || spec.color) },
@@ -313,16 +318,17 @@ float band(float v, float a, float w) { return 1.0 - smoothstep(0.0, w, abs(v - 
 
 /* ================================================================ gear */
 function gearMat(spec, kind, shared) {
-  const metal = kind === "metal" || kind === "gold";
+  const plate = kind === "plate"; // brushed armour plate: metallic but not a mirror (no bloom hot-spots)
+  const metal = kind === "metal" || kind === "gold" || plate;
   // only leather needs the (costlier) physical clearcoat; everything else is standard PBR
   const leather = kind === "leather";
   const M = leather ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
   const m = new M({
     color: col(spec.color || "#222"),
-    roughness: leather ? 0.38 : metal ? 0.28 : kind === "glow" ? 0.3 : 0.75,
+    roughness: leather ? 0.38 : plate ? 0.5 : metal ? 0.28 : kind === "glow" ? 0.3 : 0.75,
     metalness: metal ? 1 : 0,
     ...(leather ? { clearcoat: 0.6, clearcoatRoughness: 0.35 } : {}),
-    envMapIntensity: metal ? 1.4 : 0.9,
+    envMapIntensity: plate ? 0.8 : metal ? 1.4 : 0.9,
     emissive: kind === "glow" ? col(spec.color) : new THREE.Color(0),
     emissiveIntensity: kind === "glow" ? 2.4 : 0,
     side: kind === "cloth" ? THREE.DoubleSide : THREE.FrontSide,
@@ -448,7 +454,7 @@ function gearPieces(look, L, M) {
           const ks = L.legSection(L.knee);
           const kp = new THREE.SphereGeometry(1, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.6);
           kp.rotateX(Math.PI / 2);
-          add(`calf_${sd}`, kp, M(g, "leather"), [k * ks.cx, L.knee + 0.01, ks.cz + ks.rz - 0.022], [0, 0, 0], [0.068, 0.08, 0.034]);
+          add(`calf_${sd}`, kp, M(g, "leather"), [k * ks.cx, L.knee - 0.005, ks.cz + ks.rz - 0.03], [0, 0, 0], [ks.rx * 0.95, 0.065, 0.03]);
           add(`calf_${sd}`, band(ks.rx + 0.012, ks.rz + 0.012, 0.06), M(g, "cloth"), [k * ks.cx, L.knee + 0.0, ks.cz]);
         }
         break;
@@ -472,7 +478,7 @@ function gearPieces(look, L, M) {
         const y = L.pelvis + 0.05;
         const s = L.section(y, 0.3);
         add("pelvis", band(s.rx + 0.02, s.rz + 0.02, 0.085), M({ color: "#1a1410" }, "leather"), [s.cx, y, s.cz]);
-        const plate = new THREE.CylinderGeometry(0.11, 0.11, 0.022, 32);
+        const plate = new THREE.CylinderGeometry(0.085, 0.085, 0.018, 32);
         plate.rotateX(Math.PI / 2);
         plate.scale(1.25, 0.95, 1);
         add("pelvis", plate, M(g, "gold"), [0, y, s.cz + s.rz + 0.028]);
@@ -486,11 +492,16 @@ function gearPieces(look, L, M) {
       }
       case "shoulderPads":
         for (const [sd, k] of sides) {
-          const dome = new THREE.SphereGeometry(1, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.55);
-          add(`upperarm_${sd}`, dome, M(g, "gold"), [k * (L.shoulder + 0.04), L.armY + 0.035, -0.04], [0, 0, k * -0.35], [0.1, 0.075, 0.1]);
-          const rim = new THREE.TorusGeometry(1, 0.06, 6, 32);
+          // a low pauldron hugging the deltoid (was an oversized floating dome)
+          const x = L.shoulder + 0.05;
+          const a = L.armSection(x);
+          const dome = new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.5);
+          const pos = [k * x, a.cy + a.ry * 0.35, a.cz];
+          const rot = [0, 0, k * -0.22];
+          add(`upperarm_${sd}`, dome, M(g, "plate"), pos, rot, [a.ry + 0.035, a.ry * 0.55, a.rz + 0.03]);
+          const rim = new THREE.TorusGeometry(1, 0.04, 6, 28);
           rim.rotateX(Math.PI / 2);
-          add(`upperarm_${sd}`, rim, M({ color: g.trim }, "glow"), [k * (L.shoulder + 0.04), L.armY + 0.035, -0.04], [0, 0, k * -0.35], [0.1, 0.1, 0.1]);
+          add(`upperarm_${sd}`, rim, M({ color: g.trim }, "glow"), pos, rot, [a.ry + 0.035, 0.6, a.rz + 0.03]);
         }
         break;
       case "ninjaMask": {

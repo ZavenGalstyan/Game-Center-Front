@@ -355,10 +355,14 @@ export function gradient(key, stops, h = 256) {
   });
 }
 
+/**
+ * Free the GPU copies only. The generated canvases / Texture objects stay
+ * memoised, so revisiting the game skips the (slow) CPU texture generation —
+ * three.js re-uploads a disposed texture on its next use by a new renderer.
+ */
 export function disposeTextures() {
   for (const v of cache.values()) {
     if (v?.isTexture) v.dispose();
     else if (v && typeof v === "object") for (const t of Object.values(v)) t?.isTexture && t.dispose();
   }
-  cache.clear();
 }

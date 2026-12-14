@@ -11,7 +11,7 @@
  * Quality presets:  low    no shadows, 0.75 px ratio, no post
  *                   medium 1024² soft shadows, ≤1.25 px ratio, no post
  *                   high   2048² soft shadows, ≤1.75 px ratio, bloom + grade + MSAA
- * A watchdog drops high → medium if the fight runs below ~40 fps.
+ * A watchdog steps high → medium below ~50 fps and medium → low below ~40 fps.
  */
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -31,6 +31,8 @@ import { disposeTextures } from "./textures.js";
 import { audio } from "../audio.js";
 
 const PR = { low: 0.75, medium: 1.25, high: 1.75 };
+/** Select-card portraits survive remounts (data URLs; rendering them needs a 2nd WebGL context). */
+const PORTRAIT_CACHE = new Map();
 const SHADOW = { low: 0, medium: 1024, high: 2048 };
 
 const GradeShader = {
@@ -185,8 +187,12 @@ export function createWorld(host, { quality = "high", test = false } = {}) {
     fx.setScale(H * Math.min(window.devicePixelRatio || 1, PR[q]));
   }
 
+  let configured = false;
   function setQuality(nq) {
     if (!PR[nq]) return;
+    if (configured && nq === q) return; // nothing to do — and no needless shader recompiles
+    const shadowToggle = !configured || SHADOW[nq] > 0 !== SHADOW[q] > 0;
+    configured = true;
     q = nq;
     renderer.shadowMap.enabled = SHADOW[q] > 0;
     key.castShadow = SHADOW[q] > 0;
@@ -195,10 +201,11 @@ export function createWorld(host, { quality = "high", test = false } = {}) {
       key.shadow.map?.dispose();
       key.shadow.map = null;
     }
-    // shadow toggles change shader defines → force recompiles
-    scene.traverse((o) => {
-      if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => (m.needsUpdate = true));
-    });
+    // shadow toggles change shader defines → force recompiles (only then)
+    if (shadowToggle)
+      scene.traverse((o) => {
+        if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => (m.needsUpdate = true));
+      });
     setupComposer();
     resize(W, H);
   }
@@ -516,16 +523,18 @@ export function createWorld(host, { quality = "high", test = false } = {}) {
     for (const l of frameListeners) l(match, dt);
     if (composer) composer.render();
     else renderer.render(scene, camera);
-    // performance watchdog (fights only)
-    if (match && !paused && q === "high" && !test) {
+    // performance watchdog (fights only): smoothness beats detail — step down one
+    // preset when two 3 s windows in a row miss the target (high ≥ 50 fps, medium ≥ 40)
+    if (match && !paused && q !== "low" && !test) {
       fpsWin.t += dt;
       fpsWin.n++;
       if (fpsWin.t >= 3) {
         const fps = fpsWin.n / fpsWin.t;
-        fpsWin = { t: 0, n: 0, low: fps < 40 ? fpsWin.low + 1 : 0 };
+        fpsWin = { t: 0, n: 0, low: fps < (q === "high" ? 50 : 40) ? fpsWin.low + 1 : 0 };
         if (fpsWin.low >= 2) {
-          setQuality("medium");
-          for (const l of listeners) l({ type: "quality", quality: "medium" }, match);
+          const nq = q === "high" ? "medium" : "low";
+          setQuality(nq);
+          for (const l of listeners) l({ type: "quality", quality: nq }, match);
         }
       }
     }
@@ -621,6 +630,9 @@ export function createWorld(host, { quality = "high", test = false } = {}) {
   /** Head-and-shoulders portraits for the select cards (offscreen renderer, then freed). */
   async function portraits(ids, { w = 240, h = 280 } = {}) {
     await ready;
+    const key = (id) => `${id}|${w}x${h}`;
+    const missing = ids.filter((id) => !PORTRAIT_CACHE.has(key(id)));
+    if (!missing.length) return Object.fromEntries(ids.map((id) => [id, PORTRAIT_CACHE.get(key(id))]));
     const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
     r.setSize(w, h, false);
     r.setPixelRatio(1);
@@ -637,8 +649,7 @@ export function createWorld(host, { quality = "high", test = false } = {}) {
     rl.position.set(2, 2.2, -2);
     s.add(k, rl, new THREE.HemisphereLight("#9aa0c0", "#202020", 0.6));
     const c = new THREE.PerspectiveCamera(24, w / h, 0.05, 20);
-    const out = {};
-    for (const id of ids) {
+    for (const id of missing) {
       const v = createFighterView(assets, FIGHTER_BY_ID[id], {});
       const F = { id, x: 0, y: 0, vx: 0, facing: 1, state: "idle", st: 0.4, hitSeq: 0, stats: FIGHTER_BY_ID[id].stats, move: null };
       v.reset(F);
@@ -651,7 +662,7 @@ export function createWorld(host, { quality = "high", test = false } = {}) {
       c.position.set(head.x + 0.32, head.y - 0.02, head.z + 1.55);
       c.lookAt(head.x + 0.02, head.y - 0.12, head.z);
       r.render(s, c);
-      out[id] = r.domElement.toDataURL("image/png");
+      PORTRAIT_CACHE.set(key(id), r.domElement.toDataURL("image/png"));
       s.remove(v.root);
       v.dispose();
     }
@@ -659,7 +670,7 @@ export function createWorld(host, { quality = "high", test = false } = {}) {
     pm.dispose();
     r.dispose();
     r.forceContextLoss();
-    return out;
+    return Object.fromEntries(ids.map((id) => [id, PORTRAIT_CACHE.get(key(id))]));
   }
 
   /**

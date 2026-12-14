@@ -88,7 +88,18 @@ function landmarks(scene) {
     }
     return { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, rx: (x1 - x0) / 2, rz: (z1 - z0) / 2 };
   };
+  // half-width of the neck just above the neck bone: sleeved tops rise over the shoulders outside it
+  const collarX = section(P.neck_01.y + 0.06, 0.2).rx + 0.012;
+  // how far the shoulder line (outside the neck) rises above the neck bone
+  let collarLift = 0;
+  for (let i = 0; i < pos.count; i++) {
+    const ax = Math.abs(pos.getX(i));
+    const vy = pos.getY(i);
+    if (ax > collarX && ax < P.upperarm_l.x + 0.1 && vy < P.Head.y) collarLift = Math.max(collarLift, vy - P.neck_01.y + 0.015);
+  }
   return {
+    collarX,
+    collarLift,
     neck: P.neck_01.y,
     head: P.Head.y,
     shoulder: P.upperarm_l.x,
