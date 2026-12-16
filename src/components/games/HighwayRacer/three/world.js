@@ -90,7 +90,7 @@ export function createWorld({ scene, camera, gl, settings }) {
       const L = type === "truck" ? 9.2 : { sedan: 4.4, hatch: 3.8, suv: 4.7, van: 5.1 }[type];
       for (const sx of [-1, 1]) {
         const g = new THREE.Mesh(glowGeo, glowMat("#ff3a2a", 0.9));
-        g.position.set(sx * W * 0.34, TAIL_Y[type], L / 2 + 0.08);
+        g.position.set(sx * W * 0.34, v.tailY ?? TAIL_Y[type], L / 2 + 0.08);
         g.renderOrder = 3;
         v.group.add(g);
         v.glows.push(g);
@@ -557,7 +557,13 @@ export function createWorld({ scene, camera, gl, settings }) {
     },
     dispose() {
       if (scenery) scenery.dispose();
-      if (player) player.dispose();
+      // detach the car too: R3F keeps the scene across a remount (StrictMode
+      // mounts twice), and a car left behind stayed frozen in the centre lane
+      if (player) {
+        player.group.parent?.remove(player.group);
+        player.dispose();
+        player = null;
+      }
       fx.dispose();
       scene.remove(trafficRoot, coins, halos, garage, hemi, ambient, sun, sun.target, headlight, headlight.target, garageLight, garageLight.target);
       for (const b of boosts) scene.remove(b.g);

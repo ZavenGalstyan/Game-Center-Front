@@ -292,6 +292,30 @@ export function buildCity(def) {
     addSolid(x0, z0, x1, z1, "closed");
   }
   for (const [i, j] of deadInts) addSolid(X[i] - wx(i) / 2 - SIDEWALK, Z[j] - wz(j) / 2 - SIDEWALK, X[i] + wx(i) / 2 + SIDEWALK, Z[j] + wz(j) / 2 + SIDEWALK, "closed");
+  // tunnel walls and bridge railings: solid strips along the road edge that
+  // match the drawn geometry (cityMesh uses the same spans via structureSpans),
+  // filled out to the block so nothing can squeeze behind them
+  for (const e of edges) {
+    const sp = structureSpan(nodes, e, X, Z, wx, wz);
+    if (!sp) continue;
+    const A = nodes[e.a];
+    const Bn = nodes[e.b];
+    const ux = (Bn.x - A.x) / e.len;
+    const uz = (Bn.z - A.z) / e.len;
+    for (const side of [-1, 1]) {
+      const l0 = e.w / 2 + sp.in;
+      const l1 = e.w / 2 + SIDEWALK + 0.2;
+      // lateral axis (+ = left of a→b): (uz, -ux)
+      const xs = [];
+      const zs = [];
+      for (const t of [sp.t0, sp.t1])
+        for (const l of [l0, l1]) {
+          xs.push(A.x + ux * t + uz * l * side);
+          zs.push(A.z + uz * t - ux * l * side);
+        }
+      addSolid(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs), e.kind === "tunnel" ? "wall" : "rail");
+    }
+  }
   // border walls
   const B0x = X[0] - wx(0) / 2 - SIDEWALK;
   const B1x = X[nc] + wx(nc) / 2 + SIDEWALK;
@@ -346,6 +370,7 @@ export function buildCity(def) {
     grid: { x0: gx0, z0: gz0, w: gw, h: gh, cells: grid, ecells: egrid },
     intNode: (i, j) => nodeAt.get(`${Math.round(X[i] * 10)},${Math.round(Z[j] * 10)}`),
     segEdges: (spec) => segEdges.get(segKey(spec)) || [],
+    structureSpan: (e) => structureSpan(nodes, e, X, Z, wx, wz),
   };
   return city;
 }
@@ -547,4 +572,27 @@ export function edgePoint(city, e, t, lat = 0) {
   const uz = (B.z - A.z) / e.len;
   // left of direction (ux, uz) with heading convention forward=(sin h, cos h): left = (uz, -ux)
   return { x: A.x + ux * t + uz * lat, z: A.z + uz * t - ux * lat, h: Math.atan2(ux, uz) };
+}
+
+/**
+ * Where a tunnel / bridge edge has walls or railings: { t0, t1 } along the
+ * edge (m from node a) and the inner lateral offset past the road edge. The
+ * spans stop short of real intersections so crossings stay open. Shared by
+ * the collision solids and the meshes so both always line up.
+ */
+export function structureSpan(nodes, e, X, Z, wx, wz) {
+  if (e.kind !== "tunnel" && e.kind !== "bridge") return null;
+  const clearAt = (n) => {
+    if (!n.gi) return 0;
+    const half = e.axis === "x" ? wx(n.gi[0]) / 2 : wz(n.gi[1]) / 2;
+    return half + SIDEWALK + 1;
+  };
+  if (e.kind === "tunnel") {
+    const t0 = Math.max(9, clearAt(nodes[e.a]));
+    const t1 = e.len - Math.max(9, clearAt(nodes[e.b]));
+    return t1 - t0 > 2 ? { t0, t1, in: 0 } : null;
+  }
+  const t0 = clearAt(nodes[e.a]);
+  const t1 = e.len - clearAt(nodes[e.b]);
+  return t1 - t0 > 2 ? { t0, t1, in: 0.15 } : null;
 }

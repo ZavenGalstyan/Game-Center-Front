@@ -89,7 +89,7 @@ function nameTag(name, color) {
 /** One rider: model + blob shadow (+ name tag for rivals), driven from the sim. */
 function RaceRider({ racer, race, G, shadows }) {
   const built = useMemo(() => {
-    const r = createRider(racer.colors, { shadows: shadows && racer.isPlayer, blobTex: shadowTex(), bothArms: true });
+    const r = createRider(racer.colors, { shadows: shadows && racer.isPlayer, blobTex: shadowTex(), bothArms: true, bike: racer.bikeId });
     let tag = null;
     if (!racer.isPlayer) {
       const tex = nameTag(racer.name.split(" ")[0], racer.colors.jersey);

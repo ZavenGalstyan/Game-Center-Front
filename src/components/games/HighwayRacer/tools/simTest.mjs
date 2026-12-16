@@ -274,7 +274,7 @@ function near() {
     for (let n = 0; n < 5; n++) {
       const c = place(R, 0, -30);
       for (let i = 0; i < 300 && !c.passed; i++) {
-        if (c.z > -6) R.player.x = -1.2;
+        if (c.z > -6) { R.player.x = -1.2; R.player.vx = 0; } // pinned: no lateral motion, no yaw
         R.simulate(STEP);
       }
       const e = R.events.filter((e) => e.type === "near").pop();
