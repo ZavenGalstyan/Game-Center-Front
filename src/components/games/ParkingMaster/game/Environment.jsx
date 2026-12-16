@@ -8,7 +8,7 @@
  * is purely atmosphere and set-dressing placed OUTSIDE the playable arena.
  */
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import {
   Tree, Bush, StreetLamp, Building, ParkingSign, RoofVent, CurbRing,
@@ -45,6 +45,9 @@ export default function Environment({ level, env, quality = "high" }) {
 
   const groundTex = useMemo(() => makeGroundTexture(level, env), [level.id]);
   const skyTex = useMemo(() => makeSkyTexture(env), [env.id]);
+  // canvas textures passed as props are not auto-disposed by R3F
+  useEffect(() => () => groundTex.dispose(), [groundTex]);
+  useEffect(() => () => skyTex.dispose(), [skyTex]);
 
   const decor = useMemo(
     () => buildDecor(level, env, quality),
@@ -91,7 +94,9 @@ export default function Environment({ level, env, quality = "high" }) {
         <meshStandardMaterial
           map={groundTex}
           roughness={env.ground.roughness}
-          metalness={env.ground.wet ? 0.25 : 0.02}
+          // no environment map here, so metalness only darkens: keep wet floors
+          // dielectric and let the low roughness give the sheen
+          metalness={env.ground.wet ? 0.05 : 0.02}
         />
       </mesh>
 

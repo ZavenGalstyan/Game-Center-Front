@@ -39,12 +39,12 @@ export default function ParkingWorld({
   engineRef,
   onEvent,
 }) {
-  const { camera } = useThree();
+  const { camera, scene, gl } = useThree();
 
   const world = useMemo(() => createCollisionWorld(level), [level.id]);
   const footprint = CAR_FOOTPRINT[bodyType] || CAR_FOOTPRINT.compact;
 
-  const api = useMemo(() => ({ group: null, lights: null, steer: [], spin: [] }), [level.id]);
+  const api = useMemo(() => ({ group: null, body: null, geometry: null, lights: null, steer: [], spin: [] }), [level.id]);
   const car = useMemo(() => {
     const s = createVehicleState(level.start, bodyType);
     // nudge out of anything it spawned touching
@@ -74,6 +74,13 @@ export default function ParkingWorld({
     lastPrecision: 0,
   });
 
+  // DEV-only test hook (?pmtest=1): lets the browser QA drive / inspect the scene
+  useEffect(() => {
+    if (!import.meta.env.DEV || !/[?&]pmtest=1/.test(window.location.search)) return undefined;
+    window.__pm = { car, camera, scene, gl, input, world, api, cam, run: run.current };
+    return () => { if (window.__pm?.car === car) delete window.__pm; };
+  }, [car, camera, scene, gl, input, world, api, cam]);
+
   useEffect(() => {
     cam.reset(car);
     hudStore.set({ time: 0, speed: 0, mistakes: 3, feedback: "idle", holdProgress: 0, precision: 0 });
@@ -99,12 +106,32 @@ export default function ParkingWorld({
     // paused / during the intro, so the view is always framed on the car
     const poseCar = () => {
       if (api.group) {
-        api.group.rotation.order = "YXZ";
-        api.group.position.set(car.x, car.y + car.bump * 0.02, car.z);
-        api.group.rotation.set(car.pitch, car.yaw, car.roll);
+        // root: position + heading only, so wheels stay planted on the ground
+        api.group.position.set(car.x, car.y, car.z);
+        api.group.rotation.set(0, car.yaw, 0);
       }
-      for (const g of api.steer) if (g) g.rotation.y = car.steerAngle;
-      for (const g of api.spin) if (g) g.rotation.x = -car.wheelSpin;
+      if (api.body) {
+        // sprung body: pitch / roll / collision bump
+        api.body.rotation.set(car.pitch, 0, car.roll);
+        api.body.position.y = car.bump * 0.02;
+      }
+      // Ackermann: the inner front wheel turns tighter than the outer one;
+      // the visual angle is capped at a believable lock
+      const a = Math.max(-0.6, Math.min(0.6, car.steerAngle));
+      let aL = a;
+      let aR = a;
+      const geo = api.geometry;
+      if (geo && Math.abs(a) > 0.002) {
+        const radius = geo.wheelbase / Math.tan(Math.abs(a));
+        const inner = Math.atan(geo.wheelbase / Math.max(0.5, radius - geo.track / 2));
+        const outer = Math.atan(geo.wheelbase / (radius + geo.track / 2));
+        // steering toward +X (a > 0) makes the +X wheel (front-right) the inner one
+        if (a > 0) { aR = inner; aL = outer; } else { aL = -inner; aR = -outer; }
+      }
+      if (api.steer[0]) api.steer[0].rotation.y = aL;
+      if (api.steer[1]) api.steer[1].rotation.y = aR;
+      // forward travel (+Z) rolls the top of the wheel forward: positive X rotation
+      for (const g of api.spin) if (g) g.rotation.x = car.wheelSpin;
     };
 
     if (paused || r.finished) {

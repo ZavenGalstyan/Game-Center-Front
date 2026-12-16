@@ -9,18 +9,25 @@
 export default function MenuShowcase({ reducedMotion }) {
   return (
     <div className={`bs-device bs-device--showcase${reducedMotion ? " bs-device--still" : ""}`} style={{ "--bs-accent": "#5ad18f" }}>
-      <div className="bs-device__vents" aria-hidden="true" />
+      <span className="bs-device__bumper bs-device__bumper--tl" aria-hidden="true" />
+      <span className="bs-device__bumper bs-device__bumper--tr" aria-hidden="true" />
+      <span className="bs-device__bumper bs-device__bumper--bl" aria-hidden="true" />
+      <span className="bs-device__bumper bs-device__bumper--br" aria-hidden="true" />
       <div className="bs-device__screws" aria-hidden="true"><span /><span /><span /><span /></div>
 
       <div className="bs-device__top">
         <div className="bs-device__id">
-          <span className="bs-device__serial">UNIT-00</span>
+          <span className="bs-device__serial"><i className="bs-device__beacon" aria-hidden="true" />UNIT-00</span>
           <span className="bs-device__op">STANDBY</span>
         </div>
         <div className="bs-timer bs-timer--calm" aria-hidden="true">
           <span className="bs-timer__label">TIME</span>
-          <span className="bs-timer__digits bs-timer__digits--idle">01:27</span>
-          <span className="bs-timer__bar"><span className="bs-timer__bar-fill" style={{ width: "72%" }} /></span>
+          <span className="bs-timer__screen">
+            <span className="bs-timer__ghost">88:88</span>
+            <span className="bs-timer__digits bs-timer__digits--idle">01:27</span>
+            <span className="bs-timer__glass" />
+          </span>
+          <span className="bs-timer__bar"><span className="bs-timer__bar-fill" style={{ transform: "scaleX(0.72)" }} /></span>
         </div>
         <div className="bs-device__status">
           <div className="bs-strikes" aria-hidden="true">
@@ -40,9 +47,12 @@ export default function MenuShowcase({ reducedMotion }) {
       </div>
 
       <div className="bs-device__bottom">
+        <span className="bs-device__hazard" aria-hidden="true" />
         <span className="bs-device__tag">SAFE</span>
-        <span className="bs-device__tag bs-device__tag--armed">ARMED</span>
+        <span className="bs-device__tag bs-device__tag--armed is-on">ARMED</span>
+        <span className="bs-device__chase" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>
         <span className="bs-device__code">SEQ-042</span>
+        <span className="bs-device__vents" aria-hidden="true" />
       </div>
     </div>
   );

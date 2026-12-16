@@ -33,7 +33,7 @@ const MODULE_COMPONENTS = {
 
 const PANEL_LABELS = ["NODE A", "NODE B", "NODE C", "NODE D", "NODE E", "NODE F"];
 
-export default function ModuleSlot({ module, dependsOnType, flashing, settings, onSolve, onWrong }) {
+export default function ModuleSlot({ module, dependsOnType, flashing, settings, paused = false, onSolve, onWrong }) {
   const Comp = MODULE_COMPONENTS[module.type];
   const locked = module.status === "locked";
   const solved = module.status === "solved";
@@ -61,6 +61,7 @@ export default function ModuleSlot({ module, dependsOnType, flashing, settings, 
             puzzle={module.puzzle}
             solved={solved}
             settings={settings}
+            paused={paused}
             onSolve={onSolve}
             onWrong={onWrong}
           />

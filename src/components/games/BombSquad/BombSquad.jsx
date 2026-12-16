@@ -79,13 +79,11 @@ export default function BombSquad({ restartSignal = 0, muted = false }) {
   const handleComplete = (run) => {
     setState((s) => applyMissionResult(s, run));
     setResult({ ...run, stars: starsForRun(run) });
-    setScreen("complete");
   };
 
   const handleFailed = (run) => {
     setState((s) => applyMissionResult(s, run));
     setResult(run);
-    setScreen("failed");
   };
 
   const hasNext = activeId != null && activeId < TOTAL_MISSIONS && activeId + 1 <= state.unlockedMission;
@@ -121,6 +119,7 @@ export default function BombSquad({ restartSignal = 0, muted = false }) {
           restartSignal={restartSignal}
           onFailed={handleFailed}
           onComplete={handleComplete}
+          onShowResult={(next) => setScreen(next)}
           onExit={() => go("select")}
         />
       )}
@@ -130,6 +129,7 @@ export default function BombSquad({ restartSignal = 0, muted = false }) {
           mission={mission}
           result={result}
           hasNext={hasNext}
+          settings={settings}
           onNext={() => hasNext && openBriefing(activeId + 1)}
           onReplay={() => openBriefing(activeId)}
           onMissionSelect={() => go("select")}
@@ -140,6 +140,7 @@ export default function BombSquad({ restartSignal = 0, muted = false }) {
         <MissionFailed
           mission={mission}
           result={result}
+          settings={settings}
           onRetry={() => openBriefing(activeId)}
           onMissionSelect={() => go("select")}
         />

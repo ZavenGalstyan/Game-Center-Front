@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { checkPressureTap } from "../systems/moduleLogic.js";
 
-export default function PressureBarModule({ puzzle, solved, onSolve, onWrong }) {
+export default function PressureBarModule({ puzzle, solved, paused = false, onSolve, onWrong }) {
   const [stopIndex, setStopIndex] = useState(0);
   const [flash, setFlash] = useState(null);
   const markerRef = useRef(null);
@@ -15,8 +15,22 @@ export default function PressureBarModule({ puzzle, solved, onSolve, onWrong }) 
   const rafRef = useRef(null);
   const startRef = useRef(performance.now());
   const doneRef = useRef(false);
+  const flashTimer = useRef(null);
+  const pausedAt = useRef(null);
+
+  useEffect(() => () => clearTimeout(flashTimer.current), []);
+
+  // Freeze the marker while paused (shift the phase origin so it resumes in place).
+  useEffect(() => {
+    if (paused) pausedAt.current = performance.now();
+    else if (pausedAt.current != null) {
+      startRef.current += performance.now() - pausedAt.current;
+      pausedAt.current = null;
+    }
+  }, [paused]);
 
   useEffect(() => {
+    if (solved || paused) return undefined;
     const zone = puzzle.zones[stopIndex];
     const period = zone ? zone.period : 1.6;
     const tick = (now) => {
@@ -27,13 +41,14 @@ export default function PressureBarModule({ puzzle, solved, onSolve, onWrong }) 
     };
     rafRef.current = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafRef.current);
-  }, [stopIndex, puzzle]);
+  }, [stopIndex, puzzle, solved, paused]);
 
   const handleTap = () => {
-    if (solved || doneRef.current) return;
+    if (solved || paused || doneRef.current) return;
     if (checkPressureTap(puzzle, stopIndex, posRef.current)) {
       setFlash("ok");
-      setTimeout(() => setFlash(null), 220);
+      clearTimeout(flashTimer.current);
+      flashTimer.current = setTimeout(() => setFlash(null), 220);
       const next = stopIndex + 1;
       if (next >= puzzle.requiredStops) {
         doneRef.current = true;
@@ -43,7 +58,8 @@ export default function PressureBarModule({ puzzle, solved, onSolve, onWrong }) 
       }
     } else {
       setFlash("bad");
-      setTimeout(() => setFlash(null), 260);
+      clearTimeout(flashTimer.current);
+      flashTimer.current = setTimeout(() => setFlash(null), 260);
       onWrong();
     }
   };
