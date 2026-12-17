@@ -220,7 +220,7 @@ const GAME_DECORATIONS = {
   "Bomb Squad": "bomb-squad",
   "Laser Maze": "laser-maze",
   "Parking Jam": "parking-jam",
-  "Mini Golf Journey": "mini-golf",
+  "Mini Golf Journey": "mini-golf-journey",
   "Boxing Club": "boxing-club",
   "Street Basketball": "street-basketball",
   "Penalty Kick": "penalty-kick",
