@@ -3499,27 +3499,34 @@ h3 {
   z-index: -1;
 }
 
-/* Stunt Racer 3D: sports car on loop track with ramps and speed effects */
+/* Stunt Racer 3D: red sports car mid-air stunt before a giant loop on sky tracks */
 .game-page__about[data-decoration="stunt-racer"]::before {
   content: "";
-  width: 340px;
-  height: 340px;
-  right: -35px;
-  bottom: -50px;
+  width: 360px;
+  height: 100%;
+  right: 0;
+  top: 0;
   font-size: unset;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3C!-- Sky track support structure --%3E%3Cpath d='M15 95 L20 75 L25 95 M20 75 L20 55' fill='none' stroke='rgba(0,232,143,0.05)' stroke-width='2'/%3E%3Cpath d='M35 95 L40 70 L45 95 M40 70 L40 50' fill='none' stroke='rgba(0,232,143,0.045)' stroke-width='1.8'/%3E%3C!-- Loop track (thick track) --%3E%3Ccircle cx='58' cy='42' r='28' fill='none' stroke='rgba(0,232,143,0.06)' stroke-width='5'/%3E%3Ccircle cx='58' cy='42' r='28' fill='none' stroke='rgba(0,232,143,0.1)' stroke-width='2'/%3E%3C!-- Inner loop guide --%3E%3Ccircle cx='58' cy='42' r='22' fill='none' stroke='rgba(0,232,143,0.05)' stroke-width='1.5'/%3E%3C!-- Track entry ramp --%3E%3Cpath d='M10 85 Q18 78 28 72 L58 70' fill='none' stroke='rgba(0,232,143,0.09)' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M10 85 Q18 78 28 72 L58 70' fill='none' stroke='rgba(0,232,143,0.06)' stroke-width='6' stroke-linecap='round'/%3E%3C!-- Track exit ramp --%3E%3Cpath d='M58 70 L88 72 Q95 78 98 88' fill='none' stroke='rgba(0,232,143,0.08)' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M58 70 L88 72 Q95 78 98 88' fill='none' stroke='rgba(0,232,143,0.05)' stroke-width='6' stroke-linecap='round'/%3E%3C!-- Track markings on loop --%3E%3Cpath d='M58 14 L58 18 M58 66 L58 70 M30 42 L34 42 M82 42 L86 42' stroke='rgba(0,232,143,0.08)' stroke-width='2' stroke-dasharray='2,4'/%3E%3C!-- Car on loop (detailed) --%3E%3Cg transform='rotate(-30 58 20)'%3E%3Crect x='52' y='16' width='14' height='6' rx='1.5' fill='rgba(232,100,50,0.1)' stroke='rgba(232,120,60,0.12)' stroke-width='1'/%3E%3Crect x='54' y='17' width='5' height='3' rx='0.5' fill='rgba(0,232,143,0.08)'/%3E%3Ccircle cx='55' cy='22' r='2' fill='rgba(0,232,143,0.1)'/%3E%3Ccircle cx='63' cy='22' r='2' fill='rgba(0,232,143,0.1)'/%3E%3C/g%3E%3C!-- Speed motion lines --%3E%3Cpath d='M35 25 L25 20' stroke='rgba(0,232,143,0.07)' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M32 35 L20 32' stroke='rgba(0,232,143,0.06)' stroke-width='1.8' stroke-linecap='round'/%3E%3Cpath d='M32 48 L22 52' stroke='rgba(0,232,143,0.05)' stroke-width='1.5' stroke-linecap='round'/%3E%3Cpath d='M38 58 L28 65' stroke='rgba(0,232,143,0.04)' stroke-width='1.2' stroke-linecap='round'/%3E%3C!-- Boost flames --%3E%3Cpath d='M42 22 L38 20 L40 24 L36 23 L42 22' fill='rgba(232,150,50,0.08)'/%3E%3C!-- Checkered pattern on track --%3E%3Crect x='55' y='68' width='3' height='3' fill='rgba(0,232,143,0.06)'/%3E%3Crect x='61' y='68' width='3' height='3' fill='rgba(0,232,143,0.06)'/%3E%3C/svg%3E");
-  background-size: contain;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.3) 15%, rgba(0,0,0,0.7) 35%, black 50%);
+  mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.3) 15%, rgba(0,0,0,0.7) 35%, black 50%);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 145' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='srSky' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%230a2e3e'/%3E%3Cstop offset='.35' stop-color='%231c5a66'/%3E%3Cstop offset='.62' stop-color='%23e8803a'/%3E%3Cstop offset='.85' stop-color='%23ffc060'/%3E%3Cstop offset='1' stop-color='%23ffb070'/%3E%3C/linearGradient%3E%3CradialGradient id='srSun' cx='.5' cy='.5' r='.5'%3E%3Cstop offset='0' stop-color='%23fff2b0' stop-opacity='.95'/%3E%3Cstop offset='.4' stop-color='%23ffa040' stop-opacity='.45'/%3E%3Cstop offset='1' stop-color='%23ff6a2a' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='srMtn' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%233a6a78'/%3E%3Cstop offset='1' stop-color='%231e4252'/%3E%3C/linearGradient%3E%3ClinearGradient id='srMtn2' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%236a4a68'/%3E%3Cstop offset='1' stop-color='%232e3a5a'/%3E%3C/linearGradient%3E%3ClinearGradient id='srRock' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23a0704a'/%3E%3Cstop offset='.6' stop-color='%235a3a2e'/%3E%3Cstop offset='1' stop-color='%232a1c24'/%3E%3C/linearGradient%3E%3ClinearGradient id='srGrass' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%234ad0a0'/%3E%3Cstop offset='1' stop-color='%231a7a60'/%3E%3C/linearGradient%3E%3ClinearGradient id='srRoad' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%235a6272'/%3E%3Cstop offset='1' stop-color='%232a303c'/%3E%3C/linearGradient%3E%3ClinearGradient id='srFace' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%233a4050'/%3E%3Cstop offset='1' stop-color='%2314181e'/%3E%3C/linearGradient%3E%3ClinearGradient id='srPillar' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%237a8290'/%3E%3Cstop offset='1' stop-color='%237a8290' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='srLoop' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffd24d'/%3E%3Cstop offset='.5' stop-color='%23f08a2a'/%3E%3Cstop offset='1' stop-color='%23c8401a'/%3E%3C/linearGradient%3E%3ClinearGradient id='srBody' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ff7a68'/%3E%3Cstop offset='.3' stop-color='%23e0262e'/%3E%3Cstop offset='1' stop-color='%236a0a16'/%3E%3C/linearGradient%3E%3ClinearGradient id='srGlass' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%238ae8e0'/%3E%3Cstop offset='.5' stop-color='%231a5a6a'/%3E%3Cstop offset='1' stop-color='%230a2030'/%3E%3C/linearGradient%3E%3CradialGradient id='srRim' cx='.4' cy='.4' r='.7'%3E%3Cstop offset='0' stop-color='%23fff2c0'/%3E%3Cstop offset='.6' stop-color='%23d8a040'/%3E%3Cstop offset='1' stop-color='%236a4a1a'/%3E%3C/radialGradient%3E%3ClinearGradient id='srTrail' gradientUnits='userSpaceOnUse' x1='150' y1='72' x2='96' y2='112'%3E%3Cstop offset='0' stop-color='%23ffd24d' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%23ff6a2a' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='srTrailT' gradientUnits='userSpaceOnUse' x1='150' y1='76' x2='100' y2='112'%3E%3Cstop offset='0' stop-color='%234de8d0' stop-opacity='.85'/%3E%3Cstop offset='1' stop-color='%234de8d0' stop-opacity='0'/%3E%3C/linearGradient%3E%3CradialGradient id='srGlow' cx='.5' cy='.5' r='.5'%3E%3Cstop offset='0' stop-color='%23fff6c0' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%23ffb030' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cfilter id='srB1' x='-30%25' y='-30%25' width='160%25' height='160%25'%3E%3CfeGaussianBlur stdDeviation='1.1'/%3E%3C/filter%3E%3Cfilter id='srB4' x='-50%25' y='-50%25' width='200%25' height='200%25'%3E%3CfeGaussianBlur stdDeviation='4'/%3E%3C/filter%3E%3Cg id='srWheel'%3E%3Ccircle r='8.4' fill='%23050508'/%3E%3Ccircle r='7.6' fill='%2316161c'/%3E%3Ccircle r='5.4' fill='url(%23srRim)'/%3E%3Cg stroke='%233a2a14' stroke-width='.9'%3E%3Cpath d='M0 0 L0 -5.2 M0 0 L4.9 -1.6 M0 0 L3 4.2 M0 0 L-3 4.2 M0 0 L-4.9 -1.6'/%3E%3C/g%3E%3Ccircle r='1.4' fill='%23fff2c0'/%3E%3Cpath d='M-6 -3 A6.6 6.6 0 0 1 2 -6.4' fill='none' stroke='%23ffd24d' stroke-width='1.2' opacity='.9'/%3E%3C/g%3E%3Cg id='srCar'%3E%3Cpath d='M-34 -9 Q-35 -13.5 -29 -15 L-14 -17.5 Q-8 -24 0 -25.6 L13 -25.8 Q22 -24 27 -17.8 L32 -18.6 Q35.4 -17 34.6 -10 L33 -4.6 H-31 Q-34 -4.6 -34 -9Z' fill='url(%23srBody)' stroke='%233a0610' stroke-width='.6'/%3E%3Cpath d='M-9.6 -18.4 Q-4.4 -23.6 0 -24.6 L12 -24.8 Q19.4 -23.2 22.6 -18.4Z' fill='url(%23srGlass)'/%3E%3Cpath d='M-3 -23 L-6.6 -18.8 M5 -24.4 L1.4 -18.8' stroke='%23fff' stroke-width='.7' opacity='.55'/%3E%3Cpath d='M6.6 -18.4 V-24.6' stroke='%232a0a10' stroke-width='1'/%3E%3Cpath d='M-30 -14.4 L-12 -17 L26 -17.2 L33 -17.4' fill='none' stroke='%23ffd24d' stroke-width='.9'/%3E%3Cpath d='M-24 -11.6 Q0 -13.8 28 -12.2' fill='none' stroke='%23ffd24d' stroke-width='1.6' opacity='.85'/%3E%3Cpath d='M-13 -16.8 Q-8 -23 -1 -25' fill='none' stroke='%23ffc0b0' stroke-width='.8' opacity='.9'/%3E%3Cpath d='M-8 -16 V-6' stroke='%234a0810' stroke-width='.6' opacity='.8'/%3E%3Cpath d='M12 -16 V-6' stroke='%234a0810' stroke-width='.6' opacity='.8'/%3E%3Crect x='-6.4' y='-14.6' width='3.6' height='.9' rx='.4' fill='%23ffd8c0'/%3E%3Cpath d='M14 -13 L24 -11 L24 -8.6 L14 -9.4Z' fill='%234a0810' opacity='.8'/%3E%3Cpath d='M15 -12 L23 -10.4 M15 -10.6 L23 -9.2' stroke='%23ff7a68' stroke-width='.4'/%3E%3Cpath d='M-31 -6 H33 V-4.6 H-31Z' fill='%2314080c'/%3E%3Cpath d='M-31 -6.2 H33' stroke='%234de8d0' stroke-width='.7' opacity='.9'/%3E%3Cpath d='M25 -19.4 L36.6 -23.4 L37 -21.4 L28 -17.4Z' fill='%232a0a10' stroke='%23ffd24d' stroke-width='.5'/%3E%3Cpath d='M30 -19 V-17' stroke='%232a0a10' stroke-width='1'/%3E%3Cpath d='M-34.2 -11.4 L-29 -13.6 L-27.6 -11 L-33.6 -9.6Z' fill='%23fff6c8'/%3E%3Cpath d='M33.6 -14.4 L35.4 -13.4 L35 -10 L33 -10.8Z' fill='%23ffd0d0'/%3E%3Cellipse cx='-20' cy='-7.6' rx='9.6' ry='9.4' fill='%2314080c'/%3E%3Cellipse cx='21' cy='-7.6' rx='9.6' ry='9.4' fill='%2314080c'/%3E%3Cuse href='%23srWheel' x='-20' y='-7.6'/%3E%3Cuse href='%23srWheel' x='21' y='-7.6'/%3E%3C/g%3E%3Cg id='srStar'%3E%3Cpath d='M0 -6 L1.7 -1.8 L6 -1.6 L2.6 1 L3.8 5.4 L0 2.8 L-3.8 5.4 L-2.6 1 L-6 -1.6 L-1.7 -1.8Z' fill='%23ffd24d' stroke='%23fff2b0' stroke-width='.6'/%3E%3C/g%3E%3C/defs%3E%3Crect width='320' height='128' fill='url(%23srSky)'/%3E%3Ccircle cx='262' cy='80' r='64' fill='url(%23srSun)'/%3E%3Cellipse cx='60' cy='26' rx='40' ry='3' fill='%23ffc890' opacity='.4'/%3E%3Cellipse cx='190' cy='14' rx='44' ry='2.6' fill='%23ffd0a0' opacity='.4'/%3E%3Cellipse cx='300' cy='46' rx='30' ry='2.4' fill='%23ffc090' opacity='.4'/%3E%3Cpath d='M-10 112 L20 84 L44 100 L76 70 L108 98 L134 82 L160 106 L196 78 L226 100 L262 72 L292 96 L320 80 V120 H-10Z' fill='url(%23srMtn2)'/%3E%3Cpath d='M-10 118 L30 96 L60 110 L96 90 L128 112 L170 94 L210 114 L250 92 L286 110 L320 94 V124 H-10Z' fill='url(%23srMtn)'/%3E%3Cpath d='M76 70 L70 78 L76 76 L80 80Z M262 72 L256 80 L262 78 L266 82Z M196 78 L191 85 L196 83 L200 86Z' fill='%23ffd8b0' opacity='.7'/%3E%3Cg%3E%3Cpath d='M108 32 Q128 36 150 32 L142 42 Q138 52 130 58 Q124 50 118 42Z' fill='url(%23srRock)'/%3E%3Cpath d='M118 38 L121 46 M130 36 L131 52 M140 36 L137 44' stroke='%232a1c24' stroke-width='.7' opacity='.6'/%3E%3Cellipse cx='129' cy='31.4' rx='21.4' ry='4.4' fill='url(%23srGrass)'/%3E%3Cellipse cx='129' cy='30.6' rx='20' ry='3' fill='%237af0c0' opacity='.6'/%3E%3Cpath d='M120 30 L123 22 L126 30Z M127 30 L131 19 L135 30Z M136 30 L138 24 L141 30Z' fill='%231a8a60'/%3E%3Cpath d='M123 22 L124 30 M131 19 L133 30' stroke='%23b0ffe0' stroke-width='.4' opacity='.7'/%3E%3Cpath d='M112 30 L114 24 L116 30Z' fill='%234de8d0'/%3E%3C/g%3E%3Cg%3E%3Cpath d='M284 22 Q298 25 314 22 L309 29 Q305 36 299 40 Q295 33 291 29Z' fill='url(%23srRock)'/%3E%3Cellipse cx='299' cy='21.6' rx='15.4' ry='3.4' fill='url(%23srGrass)'/%3E%3Cpath d='M292 21 L295 14 L298 21Z M300 21 L303 12 L307 21Z' fill='%231a8a60'/%3E%3C/g%3E%3Cellipse cx='252' cy='58' rx='30' ry='46' fill='none' stroke='%23ff8a2a' stroke-width='13' opacity='.4' filter='url(%23srB4)'/%3E%3Cellipse cx='252' cy='58' rx='30' ry='46' fill='none' stroke='%232a1a2a' stroke-width='10.4'/%3E%3Cellipse cx='252' cy='58' rx='30' ry='46' fill='none' stroke='url(%23srLoop)' stroke-width='8'/%3E%3Cellipse cx='252' cy='58' rx='30' ry='46' fill='none' stroke='%23fff2c0' stroke-width='.8' stroke-dasharray='5 4' opacity='.85'/%3E%3Cellipse cx='252' cy='58' rx='34.6' ry='50.6' fill='none' stroke='%23ffe27a' stroke-width='1' opacity='.95'/%3E%3Cellipse cx='252' cy='58' rx='25.4' ry='41.4' fill='none' stroke='%23ff7a2a' stroke-width='1' opacity='.9'/%3E%3Cpath d='M222 64 Q222 20 252 12' fill='none' stroke='%23fff' stroke-width='.9' opacity='.45'/%3E%3Cpath d='M284 46 L330 36 V42 L284 52Z' fill='url(%23srRoad)'/%3E%3Cpath d='M284 46 L330 36' stroke='%23ffd24d' stroke-width='1'/%3E%3Cpath d='M284 52 L330 42' stroke='%23ff8a2a' stroke-width='.8'/%3E%3Cg fill='url(%23srPillar)'%3E%3Crect x='96' y='122' width='5' height='30'/%3E%3Crect x='134' y='118' width='5' height='34'/%3E%3Crect x='222' y='108' width='6' height='44'/%3E%3Crect x='282' y='102' width='6' height='50'/%3E%3Crect x='312' y='98' width='5' height='54'/%3E%3C/g%3E%3Cpath d='M-10 116 L156 108 L168 124 L-10 130Z' fill='url(%23srFace)'/%3E%3Cpath d='M-10 112 L156 100 L160 108 L-10 116Z' fill='url(%23srRoad)'/%3E%3Cpath d='M-10 112 L156 100' stroke='%23ffd24d' stroke-width='1.1'/%3E%3Cpath d='M-10 116 L158 108' stroke='%23ff8a2a' stroke-width='.9'/%3E%3Cpath d='M10 114 L22 113 M38 112 L50 111 M66 110.4 L78 109.4 M94 108.6 L106 107.6 M122 106.6 L134 105.6' stroke='%23fff2c0' stroke-width='1.1' stroke-linecap='round'/%3E%3Cpath d='M212 106 L330 94 V102 L212 114Z' fill='url(%23srFace)'/%3E%3Cpath d='M212 100 L330 88 V94 L212 106Z' fill='url(%23srRoad)'/%3E%3Cpath d='M212 100 L330 88' stroke='%23ffd24d' stroke-width='1.1'/%3E%3Cpath d='M212 106 L330 94' stroke='%23ff8a2a' stroke-width='.9'/%3E%3Cpath d='M222 102.6 L234 101.6 M246 100.4 L258 99.2 M270 98 L282 96.8 M294 95.6 L306 94.4' stroke='%23fff2c0' stroke-width='1.1' stroke-linecap='round'/%3E%3Cpath d='M96 104 L156 82 L162 86 L158 102Z' fill='url(%23srRoad)'/%3E%3Cpath d='M158 102 L162 86 L166 90 L162 106Z' fill='%2314181e'/%3E%3Cpath d='M96 104 L156 82' stroke='%23ffd24d' stroke-width='1.6'/%3E%3Cpath d='M96 104 L156 82' stroke='%23fff6c0' stroke-width='.5'/%3E%3Cpath d='M158 102 L162 86' stroke='%23ff8a2a' stroke-width='1.2'/%3E%3Cpath d='M110 99 L116 97 M124 94 L130 92 M138 89 L144 87' stroke='%23ffe27a' stroke-width='1.6' stroke-linecap='round'/%3E%3Cg fill='%23ffd24d'%3E%3Ccircle cx='104' cy='101' r='1.1'/%3E%3Ccircle cx='122' cy='95' r='1.1'/%3E%3Ccircle cx='140' cy='88' r='1.1'/%3E%3Ccircle cx='156' cy='82' r='1.2'/%3E%3C/g%3E%3Cg filter='url(%23srB1)' opacity='.8'%3E%3Ccircle cx='156' cy='82' r='3.4' fill='%23ffd24d'/%3E%3Ccircle cx='122' cy='95' r='3' fill='%23ffd24d'/%3E%3C/g%3E%3Cg filter='url(%23srB4)'%3E%3Cellipse cx='60' cy='140' rx='60' ry='12' fill='%23ffd8b8' opacity='.8'/%3E%3Cellipse cx='170' cy='144' rx='70' ry='12' fill='%23ffc8a0' opacity='.8'/%3E%3Cellipse cx='280' cy='141' rx='60' ry='12' fill='%23ffd8b8' opacity='.8'/%3E%3C/g%3E%3Cuse href='%23srStar' transform='translate(172 24) scale(1.1)'/%3E%3Cuse href='%23srStar' transform='translate(104 64) scale(.8)'/%3E%3Cuse href='%23srStar' transform='translate(294 70) scale(.9)'/%3E%3Ccircle cx='172' cy='24' r='9' fill='url(%23srGlow)' opacity='.6'/%3E%3Cpath d='M252 40 Q298 30 314 86' fill='none' stroke='%23ffe27a' stroke-width='1' stroke-dasharray='3 3' stroke-linecap='round' opacity='.85'/%3E%3Cpath d='M150 72 Q132 96 96 112' fill='none' stroke='%23ff8a2a' stroke-width='9' stroke-linecap='round' opacity='.35' filter='url(%23srB1)'/%3E%3Cpath d='M150 72 Q132 96 96 112' fill='none' stroke='url(%23srTrail)' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M150 78 Q134 98 102 114' fill='none' stroke='url(%23srTrailT)' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M148 68 Q124 90 90 100' fill='none' stroke='%23fff' stroke-width='.8' opacity='.7'/%3E%3Cellipse cx='206' cy='58' rx='60' ry='30' fill='%23ff8a2a' opacity='.22' filter='url(%23srB4)'/%3E%3Cg transform='translate(204 76) rotate(-16)'%3E%3Cellipse cx='0' cy='1' rx='46' ry='4' fill='%234de8d0' opacity='.55' filter='url(%23srB4)'/%3E%3Cg transform='scale(-1.55 1.55)'%3E%3Cuse href='%23srCar'/%3E%3C/g%3E%3C/g%3E%3Cpath d='M150 72 L134 76 L139 70Z' fill='%23ffa030' opacity='.9'/%3E%3Cpath d='M149 72 L138 73' stroke='%23fff' stroke-width='.8'/%3E%3Ccircle cx='150' cy='71' r='5' fill='%23ff4a3a' opacity='.8' filter='url(%23srB1)'/%3E%3Cpath d='M252 46 L292 36 L292 60Z' fill='%23fff6c0' opacity='.2'/%3E%3Ccircle cx='251' cy='47' r='6' fill='%23fff6c8' opacity='.8' filter='url(%23srB1)'/%3E%3Cg fill='%23ffd24d'%3E%3Ccircle cx='170' cy='72' r='1.1'/%3E%3Ccircle cx='160' cy='88' r='1'/%3E%3Ccircle cx='186' cy='90' r='.9'/%3E%3Ccircle cx='230' cy='22' r='1'/%3E%3Ccircle cx='148' cy='54' r='1'/%3E%3Ccircle cx='120' cy='84' r='.9'/%3E%3C/g%3E%3Cg fill='%234de8d0'%3E%3Ccircle cx='164' cy='82' r='.9'/%3E%3Ccircle cx='176' cy='96' r='.8'/%3E%3Ccircle cx='208' cy='96' r='.9'/%3E%3C/g%3E%3Cg fill='%23fff' opacity='.6'%3E%3Ccircle cx='200' cy='12' r='.7'/%3E%3Ccircle cx='240' cy='28' r='.6'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: auto 100%;
   background-repeat: no-repeat;
+  background-position: center center;
 }
 
 .game-page__about[data-decoration="stunt-racer"]::after {
   content: "";
   position: absolute;
-  right: -50px;
-  bottom: -65px;
-  width: 400px;
-  height: 400px;
-  background: radial-gradient(ellipse 60% 52% at 58% 50%, rgba(232, 120, 60, 0.035) 0%, rgba(0, 232, 143, 0.02) 45%, transparent 70%);
+  right: 0;
+  top: 0;
+  width: 360px;
+  height: 100%;
+  background:
+    radial-gradient(ellipse 50% 45% at 70% 40%, rgba(255, 138, 42, 0.1) 0%, transparent 55%),
+    radial-gradient(ellipse 55% 50% at 55% 60%, rgba(77, 232, 208, 0.07) 0%, transparent 55%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.3) 15%, rgba(0,0,0,0.7) 35%, black 50%);
+  mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.3) 15%, rgba(0,0,0,0.7) 35%, black 50%);
   pointer-events: none;
   z-index: -1;
 }
@@ -7287,17 +7294,11 @@ h3 {
 
   /* Stunt Racer tablet */
   .game-page__about[data-decoration="stunt-racer"]::before {
-    right: -28px;
-    bottom: -42px;
-    width: 240px;
-    height: 240px;
+    width: 300px;
   }
 
   .game-page__about[data-decoration="stunt-racer"]::after {
-    right: -45px;
-    bottom: -60px;
     width: 300px;
-    height: 300px;
   }
 
   /* Police Escape tablet */
@@ -9170,17 +9171,11 @@ h3 {
 
   /* Stunt Racer mobile */
   .game-page__about[data-decoration="stunt-racer"]::before {
-    right: -22px;
-    bottom: -38px;
-    width: 190px;
-    height: 190px;
+    width: 210px;
   }
 
   .game-page__about[data-decoration="stunt-racer"]::after {
-    right: -38px;
-    bottom: -52px;
-    width: 240px;
-    height: 240px;
+    width: 210px;
   }
 
   /* Police Escape mobile */
@@ -10919,17 +10914,11 @@ h3 {
 
   /* Stunt Racer small mobile */
   .game-page__about[data-decoration="stunt-racer"]::before {
-    right: -15px;
-    bottom: -25px;
-    width: 150px;
-    height: 150px;
+    width: 170px;
   }
 
   .game-page__about[data-decoration="stunt-racer"]::after {
-    right: -25px;
-    bottom: -35px;
-    width: 190px;
-    height: 190px;
+    width: 170px;
   }
 
   /* Police Escape small mobile */
