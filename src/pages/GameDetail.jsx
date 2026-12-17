@@ -287,7 +287,7 @@ const GAME_DECORATIONS = {
   "Sky Combat 3D": "sky-combat",
   "Metro Rush: City Runner": "metro-rush",
   "Metro Rush": "metro-rush",
-  "Shadow Warriors: Rise of Legends": "shadow-warriors",
+  "Shadow Warriors: Rise of Legends": "shadow-warriors-legends",
   "Shadow Warriors": "shadow-warriors",
   "Shadow Runner: Urban Escape": "shadow-runner",
   "Shadow Runner": "shadow-runner",
