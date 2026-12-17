@@ -208,7 +208,7 @@ const GAME_TAGLINES = {
 const GAME_DECORATIONS = {
   "Classic Chess": "knight",
   "Stonewild": "cube",
-  "Ball Adventure 3D": "ball",
+  "Ball Adventure 3D": "ball-adventure-3d",
   "Rooftop Sniper": "crosshair",
   "Arena Gladiator": "shield",
   "Liquid Sort": "flask",
