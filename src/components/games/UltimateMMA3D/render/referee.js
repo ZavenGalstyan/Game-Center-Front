@@ -58,12 +58,13 @@ export function createReferee([model, anims]) {
   }
   const w = { Idle: 1, Walk: 0, Wave: 0, Interact: 0 };
   const pos = new THREE.Vector3(0, 0, 2.6);
+  const d = new THREE.Vector3();
   let yaw = Math.PI;
   return {
     root,
     /** Steer toward `target` (x,z) while facing `look`; gesture: null | 'Wave' | 'Interact'. */
     update(dt, target, look, gesture) {
-      const d = new THREE.Vector3(target.x - pos.x, 0, target.z - pos.z);
+      d.set(target.x - pos.x, 0, target.z - pos.z);
       const dist = d.length();
       const speed = Math.min(2.2, dist * 2.2);
       if (dist > 0.03) pos.addScaledVector(d.normalize(), speed * dt);

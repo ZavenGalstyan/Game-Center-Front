@@ -32,22 +32,30 @@ function tone(freq, dur, { type = "sine", gain = 0.12, to = null, delay = 0 } = 
   o.stop(t0 + dur + 0.03);
 }
 
-function noise(dur, { gain = 0.2, lp = 1400, delay = 0 } = {}) {
+function noise(dur, { gain = 0.2, lp = 1400, lpTo = null, hp = 0, delay = 0, decay = 1 } = {}) {
   const a = ac();
   if (!a) return;
   const t0 = a.currentTime + delay;
   const n = Math.max(1, Math.floor(a.sampleRate * dur));
   const buf = a.createBuffer(1, n, a.sampleRate);
   const d = buf.getChannelData(0);
-  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, decay);
   const src = a.createBufferSource();
   src.buffer = buf;
   const f = a.createBiquadFilter();
   f.type = "lowpass";
-  f.frequency.value = lp;
+  f.frequency.setValueAtTime(lp, t0);
+  if (lpTo) f.frequency.exponentialRampToValueAtTime(Math.max(20, lpTo), t0 + dur);
   const g = a.createGain();
   g.gain.value = gain;
-  src.connect(f).connect(g).connect(a.destination);
+  let head = src.connect(f);
+  if (hp > 0) {
+    const h = a.createBiquadFilter();
+    h.type = "highpass";
+    h.frequency.value = hp;
+    head = head.connect(h);
+  }
+  head.connect(g).connect(a.destination);
   src.start(t0);
 }
 
@@ -74,6 +82,31 @@ export const sfx = {
     if (!on) return;
     [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.2, { type: "sine", gain: 0.08, delay: i * 0.08 }));
   },
+  /** soft mechanical tick for any control press on the device */
+  press(on) { if (on) { tone(1500, 0.018, { type: "square", gain: 0.022 }); noise(0.015, { gain: 0.03, lp: 5000, hp: 1800 }); } },
+  pause(on) { if (on) tone(520, 0.09, { type: "triangle", gain: 0.05, to: 390 }); },
+  resume(on) { if (on) tone(390, 0.09, { type: "triangle", gain: 0.05, to: 560 }); },
+  /** fictional device overload: sub drop + filtered roar + crackle tail */
+  explosion(on) {
+    if (!on) return;
+    tone(1800, 0.05, { type: "square", gain: 0.05, to: 400 });
+    tone(120, 1.4, { type: "sine", gain: 0.4, to: 26, delay: 0.03 });
+    tone(70, 0.9, { type: "triangle", gain: 0.22, to: 30, delay: 0.03 });
+    noise(1.8, { gain: 0.55, lp: 4200, lpTo: 160, delay: 0.02, decay: 2.2 });
+    noise(0.25, { gain: 0.3, lp: 9000, hp: 900, delay: 0.02, decay: 3 });
+    for (let i = 0; i < 7; i++) {
+      noise(0.03 + Math.random() * 0.04, { gain: 0.06 + Math.random() * 0.05, lp: 7000, hp: 2200, delay: 0.35 + i * 0.13 + Math.random() * 0.08 });
+    }
+  },
+  /** power-down chirp + bright success chord */
+  disarm(on) {
+    if (!on) return;
+    tone(980, 0.35, { type: "sine", gain: 0.05, to: 240 });
+    [523, 784, 1046].forEach((f) => tone(f, 0.6, { type: "triangle", gain: 0.05, delay: 0.32 }));
+    [1318, 1568].forEach((f, i) => tone(f, 0.3, { type: "sine", gain: 0.04, delay: 0.5 + i * 0.09 }));
+    noise(0.4, { gain: 0.04, lp: 9000, hp: 4000, delay: 0.3, decay: 2 });
+  },
+  star(on, i = 0) { if (on) { tone(880 * Math.pow(1.26, i), 0.18, { type: "triangle", gain: 0.07 }); tone(1760 * Math.pow(1.26, i), 0.12, { type: "sine", gain: 0.03, delay: 0.03 }); } },
   missionFailed(on) {
     if (!on) return;
     tone(300, 0.2, { type: "sawtooth", gain: 0.1, to: 60 });

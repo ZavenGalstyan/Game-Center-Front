@@ -100,7 +100,7 @@ function addGloves(B, look) {
     const cuff = new THREE.Mesh(g.cuff, leather);
     const strap = new THREE.Mesh(g.strap, wrap);
     for (const m of [fist, cuff, strap]) {
-      m.castShadow = true;
+      m.castShadow = m === fist; // cuff / strap are hidden by the fist's shadow
       grp.add(m);
     }
     hand.add(grp);

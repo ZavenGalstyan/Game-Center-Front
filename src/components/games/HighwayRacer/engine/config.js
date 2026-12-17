@@ -51,6 +51,19 @@ export const PLAYER = {
   laneTimeFast: 0.3,
 };
 
+/** Crash boxes = the rendered body shell (three/carModel.js): every style is
+ *  built to L × W, and the bevelled bumpers stick out BUMPER past each end.
+ *  Mirrors are excluded. The spawner / fairness planner keeps using PLAYER
+ *  above; its 1.2 m planning margin covers the largest box (+0.43 m). */
+export const BUMPER = 0.07;
+const PLAYER_BODY = { hatch: [2.05, 0.92], gt: [2.275, 0.97], wedge: [2.21, 0.99], coupe: [2.25, 0.96], hyper: [2.31, 1.01] };
+export function playerHitbox(style) {
+  const b = PLAYER_BODY[style] || PLAYER_BODY.hatch;
+  return { halfLength: b[0] + BUMPER, halfWidth: b[1] };
+}
+/** Closest two cars in one lane may get (bumper to bumper, metres). */
+export const MIN_TRAFFIC_GAP = 1.5;
+
 /* --------------------------------------------------------------- traffic */
 /** All traffic flows at one steady speed. Cars never catch each other, the
  *  gaps the spawner validated never drift shut, and the player reads every

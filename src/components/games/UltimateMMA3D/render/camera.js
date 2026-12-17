@@ -18,6 +18,13 @@ import { OCT_APOTHEM } from "../engine/constants.js";
 import { FENCE_H } from "./arena.js";
 
 const _v = new THREE.Vector3();
+const _mid = new THREE.Vector3();
+const _d = new THREE.Vector3();
+const _n = new THREE.Vector3();
+const _cur = new THREE.Vector3();
+const _tp = new THREE.Vector3();
+const _tl = new THREE.Vector3();
+const _pv = new THREE.Vector3();
 
 function spring(cur, vel, target, w, dt) {
   // critically damped: x'' = −w²(x − target) − 2w·x'  (sub-stepped for stability)
@@ -77,14 +84,15 @@ export function createDirector(camera, arenaRadius = 7) {
       let k = 4.2;
       const aspect = ctx.aspect || 16 / 9;
       if (mode === "fight" && ctx.a && ctx.b) {
-        const mid = ctx.a.clone().add(ctx.b).multiplyScalar(0.5);
-        const d = new THREE.Vector3().subVectors(ctx.b, ctx.a);
+        // scratch vectors: this branch runs every frame of a fight
+        const mid = _mid.copy(ctx.a).add(ctx.b).multiplyScalar(0.5);
+        const d = _d.subVectors(ctx.b, ctx.a);
         d.y = 0;
         const sep = Math.max(0.5, d.length());
         d.normalize();
-        let n = new THREE.Vector3(-d.z, 0, d.x);
+        const n = _n.set(-d.z, 0, d.x);
         // hysteresis: stay on the side the camera is already on
-        const cur = new THREE.Vector3().subVectors(pos, mid).setY(0);
+        const cur = _cur.subVectors(pos, mid).setY(0);
         if (cur.dot(n) * side < -0.25 * cur.length()) side = -side;
         // prefer the side that keeps the camera away from the fence
         n.multiplyScalar(side);
@@ -94,14 +102,14 @@ export function createDirector(camera, arenaRadius = 7) {
         let dist = Math.max(ctx.ground ? 3.2 : 3.4, halfW / Math.tan(hfov / 2) + 0.4);
         dist = Math.min(dist, 7.5);
         const h = ctx.ground ? 2.35 : 1.75 + sep * 0.12;
-        tp = mid.clone().addScaledVector(n, dist);
+        tp = _tp.copy(mid).addScaledVector(n, dist);
         tp.y = h;
         // slight angle toward the player for readability
         if (ctx.playerSide !== undefined) {
           const pv = ctx.playerSide === 0 ? ctx.a : ctx.b;
-          tp.addScaledVector(new THREE.Vector3().subVectors(mid, pv).setY(0).normalize(), -0.55);
+          tp.addScaledVector(_pv.subVectors(mid, pv).setY(0).normalize(), -0.55);
         }
-        tl = mid.clone();
+        tl = _tl.copy(mid);
         tl.y = ctx.ground ? 0.45 : 1.15;
         k = 3.6;
       } else if (mode === "intro" && ctx.intro) {

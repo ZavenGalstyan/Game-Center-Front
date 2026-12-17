@@ -9,7 +9,7 @@ import { checkMemoryClick } from "../systems/moduleLogic.js";
 const FLASH_MS = 220;
 const GAP_MS = 160;
 
-export default function MemoryLightsModule({ puzzle, solved, onSolve, onWrong }) {
+export default function MemoryLightsModule({ puzzle, solved, paused = false, onSolve, onWrong }) {
   const [phase, setPhase] = useState("watch"); // watch | input
   const [active, setActive] = useState(-1);
   const [progress, setProgress] = useState(0);
@@ -36,6 +36,20 @@ export default function MemoryLightsModule({ puzzle, solved, onSolve, onWrong })
     return clearTimers;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // A playback interrupted by pause is replayed from the start on resume.
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  const interrupted = useRef(false);
+  useEffect(() => {
+    if (paused) {
+      if (phaseRef.current === "watch") { interrupted.current = true; clearTimers(); setActive(-1); }
+    } else if (interrupted.current) {
+      interrupted.current = false;
+      playback();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paused]);
 
   const handleClick = (lightIndex) => {
     if (solved || phase !== "input" || doneRef.current) return;

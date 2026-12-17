@@ -61,7 +61,7 @@ export const CARS = [
     role: "Ultimate getaway car",
     blurb: "Gold-trimmed perfection for the most wanted driver in the city.",
     stats: { speed: 8, accel: 8, handling: 8, durability: 8 },
-    body: "hyper",
+    body: "gt",
     colors: { body: "#e8e3d6", accent: "#c9a227", trim: "#2b2414", glass: "#1c1a12", rim: "#c9a227", light: "#fffbe8", glow: "#ffd94a" },
     unlock: { stars: 75 },
   },

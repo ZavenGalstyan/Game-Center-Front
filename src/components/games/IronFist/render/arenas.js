@@ -119,50 +119,137 @@ function ambient(group, disposables, { count, area, color, size, opacity = 0.8, 
   return { pts, pos, vel, count, area };
 }
 
-/** Instanced crowd of simple stylised spectators (capsule body + head). */
+/**
+ * Lightweight instanced crowd: ONE draw call for every spectator. Each one is a
+ * small merged low-poly figure (legs, tapered torso with shoulders, arms, head;
+ * ~150 triangles), Lambert-shaded, no shadows. Matrices are written once; the
+ * bob / cheering arms are animated in the vertex shader from two uniforms, so
+ * the CPU does no per-spectator work per frame.
+ */
+const CROWD_PART = { body: 0, head: 1, armL: 2, armR: 3, legs: 4 };
+function spectatorGeometry(scale) {
+  const parts = [];
+  const add = (geo, part, x, y, z = 0) => {
+    geo.translate(x, y, z);
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    if (g !== geo) geo.dispose();
+    g.deleteAttribute("uv");
+    g.setAttribute("aPart", new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(part), 1));
+    parts.push(g);
+  };
+  add(new THREE.CylinderGeometry(0.15, 0.13, 0.46, 7, 1), CROWD_PART.legs, 0, 0.23);
+  const torso = new THREE.CylinderGeometry(0.22, 0.155, 0.48, 8, 1);
+  torso.scale(1, 1, 0.62);
+  add(torso, CROWD_PART.body, 0, 0.7);
+  const neck = new THREE.CylinderGeometry(0.05, 0.06, 0.08, 6, 1);
+  add(neck, CROWD_PART.head, 0, 0.97);
+  const head = new THREE.IcosahedronGeometry(0.115, 1);
+  head.scale(0.92, 1.05, 1);
+  add(head, CROWD_PART.head, 0, 1.1);
+  for (const [k, part] of [
+    [1, CROWD_PART.armL],
+    [-1, CROWD_PART.armR],
+  ]) {
+    const arm = new THREE.CylinderGeometry(0.055, 0.045, 0.5, 6, 1);
+    arm.translate(0, -0.25, 0); // pivot at the shoulder
+    add(arm, part, k * 0.235, 0.9);
+  }
+  // merge (all non-indexed, same attribute set)
+  const n = parts.reduce((s, g) => s + g.attributes.position.count, 0);
+  const out = new THREE.BufferGeometry();
+  for (const name of ["position", "normal", "aPart"]) {
+    const size = parts[0].attributes[name].itemSize;
+    const arr = new Float32Array(n * size);
+    let o = 0;
+    for (const g of parts) {
+      arr.set(g.attributes[name].array, o);
+      o += g.attributes[name].array.length;
+    }
+    out.setAttribute(name, new THREE.BufferAttribute(arr, size));
+  }
+  parts.forEach((g) => g.dispose());
+  out.scale(scale, scale, scale);
+  return out;
+}
+
 function crowd(K, group, disposables, spots, { palette, scale = 1 } = {}) {
-  const bodyGeo = new THREE.CapsuleGeometry(0.2 * scale, 0.55 * scale, 4, 10);
-  bodyGeo.translate(0, 0.5 * scale, 0);
-  const headGeo = new THREE.SphereGeometry(0.13 * scale, 12, 8);
-  headGeo.translate(0, 1.08 * scale, 0);
-  const mat = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0 });
-  const hmat = new THREE.MeshStandardMaterial({ roughness: 0.7, color: "#b98b6e" });
-  disposables.push(bodyGeo, headGeo, mat, hmat);
+  void K;
+  const geo = spectatorGeometry(scale);
   const n = spots.length;
-  const bodies = new THREE.InstancedMesh(bodyGeo, mat, n);
-  const heads = new THREE.InstancedMesh(headGeo, hmat, n);
+  const body = new Float32Array(n * 3);
+  const skin = new Float32Array(n * 3);
+  const phase = new Float32Array(n);
   const c = new THREE.Color();
+  const grey = new THREE.Color("#3a3a40");
   const skins = ["#f0c8a8", "#c89878", "#8a5a3a", "#5a3a28", "#e8b898"];
-  spots.forEach((s, i) => {
-    c.set(palette[Math.floor(Math.random() * palette.length)]).lerp(new THREE.Color("#3a3a40"), 0.55).multiplyScalar(0.05 + Math.random() * 0.08);
-    bodies.setColorAt(i, c);
+  for (let i = 0; i < n; i++) {
+    c.set(palette[Math.floor(Math.random() * palette.length)]).lerp(grey, 0.55).multiplyScalar(0.05 + Math.random() * 0.08);
+    c.toArray(body, i * 3);
     c.set(skins[Math.floor(Math.random() * skins.length)]).multiplyScalar(0.16);
-    heads.setColorAt(i, c);
-  });
-  bodies.castShadow = false;
-  bodies.receiveShadow = true;
-  group.add(bodies, heads);
-  const phase = spots.map(() => Math.random() * 6.28);
+    c.toArray(skin, i * 3);
+    phase[i] = Math.random() * 6.28;
+  }
+  geo.setAttribute("aBody", new THREE.InstancedBufferAttribute(body, 3));
+  geo.setAttribute("aSkin", new THREE.InstancedBufferAttribute(skin, 3));
+  geo.setAttribute("aPhase", new THREE.InstancedBufferAttribute(phase, 1));
+  const u = { uTime: { value: 0 }, uHype: { value: 0 } };
+  const mat = new THREE.MeshLambertMaterial({ color: "#ffffff" });
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+attribute float aPart; attribute vec3 aBody; attribute vec3 aSkin; attribute float aPhase;
+uniform float uTime; uniform float uHype;
+varying vec3 vTint;`
+      )
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+  vTint = aPart > 0.5 && aPart < 1.5 ? aSkin : aPart > 3.5 ? aBody * 0.55 : aBody;
+  float cheer = clamp((uHype - 0.45) * 1.8 + 0.45 * sin(uTime * 1.3 + aPhase * 3.0) - 0.1, 0.0, 1.0);
+  if (aPart > 1.5 && aPart < 3.5) {
+    // raise the arm around the shoulder pivot (side-up swing)
+    float side = aPart < 2.5 ? 1.0 : -1.0;
+    vec2 piv = vec2(side * 0.235, 0.9) * ${scale.toFixed(3)};
+    float a = side * (0.1 + cheer * cheer * 2.7);
+    vec2 d = transformed.xy - piv;
+    transformed.xy = piv + vec2(d.x * cos(a) - d.y * sin(a), d.x * sin(a) + d.y * cos(a));
+  }
+  if (aPart < 3.5) transformed.y += max(0.0, sin(uTime * (3.0 + uHype * 4.0) + aPhase)) * (0.04 + uHype * 0.18);`
+      );
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vTint;")
+      .replace("#include <color_fragment>", "#include <color_fragment>\n  diffuseColor.rgb *= vTint * 1.7;");
+  };
+  mat.customProgramCacheKey = () => "ifa-crowd";
+  disposables.push(geo, mat);
+  const mesh = new THREE.InstancedMesh(geo, mat, n);
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
   const v = new THREE.Vector3();
-  const sc = new THREE.Vector3(1, 1, 1);
-  const size = spots.map(() => [1.2 + Math.random() * 0.15, 0.88 + Math.random() * 0.24]);
-  function pose(t, hype = 0) {
-    spots.forEach((s, i) => {
-      sc.set(size[i][0], size[i][1], 0.78);
-      const bob = Math.max(0, Math.sin(t * (3 + hype * 4) + phase[i])) * (0.04 + hype * 0.18);
-      q.setFromAxisAngle(up, s.yaw ?? 0);
-      v.set(s.x, s.y + bob, s.z);
-      m4.compose(v, q, sc);
-      bodies.setMatrixAt(i, m4);
-      heads.setMatrixAt(i, m4);
-    });
-    bodies.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = true;
-  }
-  pose(0);
-  return { pose };
+  const sc = new THREE.Vector3();
+  spots.forEach((s, i) => {
+    const w = 0.95 + Math.random() * 0.15;
+    sc.set(w, 0.9 + Math.random() * 0.2, w);
+    q.setFromAxisAngle(up, s.yaw ?? 0);
+    v.set(s.x, s.y, s.z);
+    mesh.setMatrixAt(i, m4.compose(v, q, sc));
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  mesh.computeBoundingSphere();
+  group.add(mesh);
+  return {
+    /** Cheap per frame: just two uniforms. */
+    pose(t, hype = 0) {
+      u.uTime.value = t;
+      u.uHype.value = hype;
+    },
+  };
 }
 
 /* ================================================================ TEMPLE */
@@ -303,15 +390,18 @@ function buildRooftop(group, D) {
   // skyline: instanced towers with lit windows
   const win = windows();
   win.repeat.set(2, 6);
-  const towerM = K.std({ color: "#0b0e18", roughness: 0.6, metalness: 0.4, emissive: "#ffffff", emissiveMap: win, emissiveIntensity: 1.1 });
+  // distant backdrop: Lambert (no specular / env lookups) — these boxes cover most of the screen
+  const towerM = new THREE.MeshLambertMaterial({ color: "#151a2a", emissive: "#ffffff", emissiveMap: win, emissiveIntensity: 1.1 });
+  D.push(towerM);
   const towerG = new THREE.BoxGeometry(1, 1, 1);
   towerG.translate(0, 0.5, 0);
   D.push(towerG);
   const n = 140;
   const towers = new THREE.InstancedMesh(towerG, towerM, n);
   const m4 = new THREE.Matrix4();
+  // instances are drawn in index order: nearest ring first so the depth test rejects hidden pixels early
   for (let i = 0; i < n; i++) {
-    const ring = i % 3;
+    const ring = Math.floor((i * 3) / n);
     const z = -26 - ring * 18 - Math.random() * 10;
     const x = (Math.random() - 0.5) * (90 + ring * 50);
     const w = 4 + Math.random() * 7;
@@ -570,7 +660,7 @@ function buildUnderground(group, D) {
     },
     update(t, dt) {
       hype = Math.max(0, hype - dt * 0.5);
-      if (Math.floor(t * 12) !== Math.floor((t - dt) * 12)) fans.pose(t, hype);
+      fans.pose(t, hype);
       haze.forEach((s, i) => (s.material.rotation = t * 0.03 * (i % 2 ? 1 : -1)));
       neonR.intensity = 9 + (Math.sin(t * 37) > 0.97 ? -6 : 0);
     },
@@ -744,7 +834,7 @@ function buildGrand(group, D) {
     },
     update(t, dt) {
       hype = Math.max(0, hype - dt * 0.4);
-      if (Math.floor(t * 12) !== Math.floor((t - dt) * 12)) fans.pose(t, 0.25 + hype);
+      fans.pose(t, 0.25 + hype);
       beams.forEach((b, i) => {
         b.rotation.z = Math.sin(t * 0.4 + i * 1.7) * 0.45;
         b.rotation.x = Math.cos(t * 0.33 + i) * 0.25;

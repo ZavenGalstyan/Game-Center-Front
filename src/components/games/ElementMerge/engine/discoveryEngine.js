@@ -37,14 +37,14 @@ export function recipesForResult(resultId) {
  * know what's currently reachable) and by engine/validate.mjs (to check the
  * whole graph is connected to the four starters).
  */
-export function simulateReachable(unlockedIds = STARTER_IDS) {
+export function simulateReachable(unlockedIds = STARTER_IDS, allow = null) {
   const unlocked = new Set(unlockedIds);
   const discoveredVia = new Map(); // resultId -> [a,b] the simulation first used
   let changed = true;
   while (changed) {
     changed = false;
     for (const [a, b, result] of RECIPES) {
-      if (unlocked.has(result)) continue;
+      if (unlocked.has(result) || (allow && !allow(result))) continue;
       if (unlocked.has(a) && unlocked.has(b)) {
         unlocked.add(result);
         discoveredVia.set(result, [a, b]);
@@ -61,11 +61,11 @@ export function simulateReachable(unlockedIds = STARTER_IDS) {
  * current unlocked set. Powers the hint engine; never suggests something
  * requiring an element the player doesn't have yet.
  */
-export function nextReachable(unlockedIds) {
+export function nextReachable(unlockedIds, allow = null) {
   const unlocked = new Set(unlockedIds);
   const found = [];
   for (const [a, b, result] of RECIPES) {
-    if (unlocked.has(result)) continue;
+    if (unlocked.has(result) || (allow && !allow(result))) continue;
     if (unlocked.has(a) && unlocked.has(b)) found.push({ a, b, result });
   }
   return found;

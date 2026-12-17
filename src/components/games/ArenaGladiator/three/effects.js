@@ -1,13 +1,18 @@
 /**
  * Arena Gladiator — pooled impact effects: metal sparks (one LineSegments
- * draw call), sand puffs and impact flashes (a small sprite pool). No gore —
- * hits read through sparks, dust, sound, reaction and hit-stop.
+ * draw call), sand puffs and impact flashes (a small sprite pool), and a few
+ * blood droplets on clean hits (one Points draw call). Droplets that reach
+ * the sand leave a stain that stays for the rest of the fight (one
+ * InstancedMesh of flat blots, oldest reused once the pool is full).
+ * Everything is pre-allocated: nothing is created per hit or per frame.
  */
 import * as THREE from "three";
 import { glowTexture } from "./textures.js";
 
 const MAX_SPARKS = 90;
 const MAX_PUFFS = 28;
+const MAX_DROPS = 160;
+const MAX_STAINS = 260;
 
 export function createEffects(scene) {
   const segPos = new Float32Array(MAX_SPARKS * 6);
@@ -32,6 +37,68 @@ export function createEffects(scene) {
     scene.add(s);
     puffs.push({ s, life: 0, max: 1, v: new THREE.Vector3(), grow: 1, flash: false });
   }
+  // blood droplets: one Points object, positions rewritten in place
+  const dropPos = new Float32Array(MAX_DROPS * 3).fill(-10);
+  const dropGeo = new THREE.BufferGeometry();
+  dropGeo.setAttribute("position", new THREE.BufferAttribute(dropPos, 3));
+  const dropMat = new THREE.PointsMaterial({
+    color: "#8a0f12", size: 0.04, sizeAttenuation: true, transparent: true, depthWrite: false,
+    map: glowTexture("rgba(255,255,255,1)", "rgba(255,255,255,0)"), alphaTest: 0.05,
+  });
+  const dropPts = new THREE.Points(dropGeo, dropMat);
+  dropPts.frustumCulled = false;
+  dropPts.visible = false;
+  scene.add(dropPts);
+  const drops = [];
+  for (let i = 0; i < MAX_DROPS; i++) drops.push({ life: 0, rest: 0, p: new THREE.Vector3(), v: new THREE.Vector3() });
+  let nextDrop = 0;
+
+  // floor stains: flat blots on the sand, persistent for the whole fight
+  const stainGeo = new THREE.CircleGeometry(1, 10);
+  stainGeo.rotateX(-Math.PI / 2);
+  const stainMat = new THREE.MeshStandardMaterial({
+    color: "#ffffff", roughness: 0.45, metalness: 0, transparent: true, opacity: 0.88, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+  const stains = new THREE.InstancedMesh(stainGeo, stainMat, MAX_STAINS);
+  stains.count = 0;
+  stains.frustumCulled = false;
+  stains.renderOrder = 1;
+  scene.add(stains);
+  let nextStain = 0;
+  const _sm = new THREE.Matrix4();
+  const _sq = new THREE.Quaternion();
+  const _sp = new THREE.Vector3();
+  const _ss = new THREE.Vector3();
+  const _sc = new THREE.Color();
+  const _up = new THREE.Vector3(0, 1, 0);
+  function stain(x, z, r) {
+    const i = stains.count < MAX_STAINS ? stains.count++ : nextStain;
+    if (stains.count >= MAX_STAINS) nextStain = (nextStain + 1) % MAX_STAINS;
+    _sp.set(x, 0.006 + (i % 7) * 0.0004, z);
+    _sq.setFromAxisAngle(_up, Math.random() * Math.PI * 2);
+    _ss.set(r * (0.7 + Math.random() * 0.6), 1, r * (0.7 + Math.random() * 0.6));
+    stains.setMatrixAt(i, _sm.compose(_sp, _sq, _ss));
+    stains.setColorAt(i, _sc.setRGB(0.13 + Math.random() * 0.08, 0.004, 0.006));
+    stains.instanceMatrix.needsUpdate = true;
+    stains.instanceColor.needsUpdate = true;
+  }
+  function blood(point, n, dir) {
+    if (!enabled || n <= 0) return;
+    for (let i = 0; i < n; i++) {
+      const d = drops[nextDrop];
+      nextDrop = (nextDrop + 1) % MAX_DROPS;
+      d.p.set(point.x, point.y, point.z);
+      const sp = 1.1 + Math.random() * 1.6;
+      const a = Math.random() * Math.PI * 2;
+      // spray mostly along the blow, with some scatter and a little lift
+      d.v.set((dir ? dir.x : 0) * sp + Math.cos(a) * 0.7, 0.4 + Math.random() * 1.2, (dir ? dir.z : 0) * sp + Math.sin(a) * 0.7);
+      d.life = 0.9 + Math.random() * 0.4;
+      d.rest = 0;
+    }
+    dropPts.visible = true;
+  }
+
   let nextSpark = 0;
   let nextPuff = 0;
   let enabled = true;
@@ -72,7 +139,7 @@ export function createEffects(scene) {
       enabled = !!on;
     },
     /** kind: hit | armor | block | parry | clash | guardBreak | dodge | step */
-    burst(kind, point) {
+    burst(kind, point, opts) {
       if (kind === "parry") {
         spark(point, 26, "#ffd27a", 5.5, 1.2);
         puff(point, { size: 0.55, life: 0.22, flash: true });
@@ -88,13 +155,18 @@ export function createEffects(scene) {
       } else if (kind === "armor") {
         spark(point, 8, "#ffe6b0", 3, 1);
         puff(point, { size: 0.22, life: 0.12, flash: true });
+        if (opts?.drops) blood(point, opts.drops, opts.dir);
       } else if (kind === "hit") {
         // non-graphic: a pale impact flash and a little dust off the body
         puff(point, { size: 0.3, life: 0.14, flash: true, color: "#fff2dd" });
         puff(point, { size: 0.3, life: 0.5, rise: 0.2 });
+        blood(point, opts?.drops ?? 9, opts?.dir);
       } else if (kind === "dodge") {
         puff({ x: point.x, y: 0.15, z: point.z }, { size: 0.7, life: 0.8, rise: 0.25 });
         puff({ x: point.x + 0.2, y: 0.1, z: point.z - 0.1 }, { size: 0.5, life: 0.6, rise: 0.2 });
+      } else if (kind === "pool") {
+        // blood under a defeated fighter: a few overlapping blots that stay
+        if (enabled) for (let i = 0; i < 6; i++) stain(point.x + (Math.random() - 0.5) * 0.5, point.z + (Math.random() - 0.5) * 0.5, 0.12 + Math.random() * 0.16);
       } else if (kind === "fall") {
         for (let i = 0; i < 4; i++) puff({ x: point.x + (Math.random() - 0.5), y: 0.15, z: point.z + (Math.random() - 0.5) }, { size: 1, life: 1.2, rise: 0.2 });
       }
@@ -131,6 +203,36 @@ export function createEffects(scene) {
       geo.attributes.position.needsUpdate = true;
       geo.attributes.color.needsUpdate = true;
       lines.visible = any;
+      if (dropPts.visible) {
+        let live = false;
+        for (let i = 0; i < MAX_DROPS; i++) {
+          const d = drops[i];
+          const o = i * 3;
+          if (d.life <= 0) {
+            dropPos[o + 1] = -10;
+            continue;
+          }
+          live = true;
+          d.life -= dt;
+          if (d.rest > 0) {
+            d.rest -= dt; // settled on the sand: hold briefly, then vanish
+            if (d.rest <= 0) d.life = 0;
+          } else {
+            d.v.y -= 9.8 * dt;
+            d.p.addScaledVector(d.v, dt);
+            if (d.p.y <= 0.012) {
+              d.p.y = 0.012;
+              d.rest = 0.25;
+              stain(d.p.x, d.p.z, 0.025 + Math.random() * 0.045);
+            }
+          }
+          dropPos[o] = d.p.x;
+          dropPos[o + 1] = d.life > 0 ? d.p.y : -10;
+          dropPos[o + 2] = d.p.z;
+        }
+        dropGeo.attributes.position.needsUpdate = true;
+        dropPts.visible = live;
+      }
       for (const p of puffs) {
         if (p.life <= 0) continue;
         p.life -= dt;
@@ -144,6 +246,13 @@ export function createEffects(scene) {
     dispose() {
       scene.remove(lines);
       geo.dispose();
+      scene.remove(stains);
+      stainGeo.dispose();
+      stainMat.dispose();
+      stains.dispose();
+      scene.remove(dropPts);
+      dropGeo.dispose();
+      dropMat.dispose();
       lineMat.dispose();
       for (const p of puffs) {
         scene.remove(p.s);

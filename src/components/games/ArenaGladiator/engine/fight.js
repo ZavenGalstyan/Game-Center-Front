@@ -729,7 +729,7 @@ function applyContact(fight, A, B, act, hit) {
   B.blocking = false;
   if (B.guardBlend > 0) B.blockDownAt = t;
   if (!B.immobile) {
-    B.act = { type: "hurt", t: 0, dur: heavy ? TIMING.hurtHeavy : kind === "kick" ? 0.34 : TIMING.hurtLight, heavy, dir: Math.atan2(B.x - A.x, B.z - A.z) };
+    B.act = { type: "hurt", t: 0, dur: heavy ? TIMING.hurtHeavy : kind === "kick" ? 0.34 : TIMING.hurtLight, heavy, part: hit.part, dir: Math.atan2(B.x - A.x, B.z - A.z) };
     knock(A, B, heavy ? 3.0 : kind === "kick" ? 2.4 : 1.5);
   }
   A.stats.hitsLanded++;

@@ -19,7 +19,7 @@
  */
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { ALLEY_W, edgePoint } from "../engine/city.js";
+import { ALLEY_W, SIDEWALK, edgePoint } from "../engine/city.js";
 import { lightFor } from "../engine/traffic.js";
 import { mulberry32 } from "../engine/util.js";
 import { roadTex, asphaltTex, crosswalkTex, sidewalkTex, facadeTex, shopTex, neonTex, labelTex, hazardTex, containerTex, grassTex, waterTex, softDot, beamTex } from "./textures.js";
@@ -462,16 +462,20 @@ export function buildCityMesh(city, world, quality = "medium", opts = {}) {
   const tunnelWalls = [];
   const tunnelLights = [];
   for (const e of city.edges) {
+    const sp = city.structureSpan(e);
     if (e.kind === "bridge") {
       for (const side of [-1, 1]) {
-        const a = edgePoint(city, e, 0, side * (e.w / 2 + 0.3));
-        const b = edgePoint(city, e, e.len, side * (e.w / 2 + 0.3));
-        const x0 = Math.min(a.x, b.x) - 0.15;
-        const x1 = Math.max(a.x, b.x) + 0.15;
-        const z0 = Math.min(a.z, b.z) - 0.15;
-        const z1 = Math.max(a.z, b.z) + 0.15;
-        rails.push(boxAt(x1 - x0, 0.12, z1 - z0, (x0 + x1) / 2, 1.15, (z0 + z1) / 2));
-        rails.push(boxAt(x1 - x0, 0.9, z1 - z0, (x0 + x1) / 2, 0.55, (z0 + z1) / 2));
+        if (sp) {
+          // railings only where they also collide (clear of crossings)
+          const a = edgePoint(city, e, sp.t0, side * (e.w / 2 + 0.3));
+          const b = edgePoint(city, e, sp.t1, side * (e.w / 2 + 0.3));
+          const x0 = Math.min(a.x, b.x) - 0.15;
+          const x1 = Math.max(a.x, b.x) + 0.15;
+          const z0 = Math.min(a.z, b.z) - 0.15;
+          const z1 = Math.max(a.z, b.z) + 0.15;
+          rails.push(boxAt(x1 - x0, 0.12, z1 - z0, (x0 + x1) / 2, 1.15, (z0 + z1) / 2));
+          rails.push(boxAt(x1 - x0, 0.9, z1 - z0, (x0 + x1) / 2, 0.55, (z0 + z1) / 2));
+        }
         // arch truss over the bridge
         const len = e.len;
         const steps = 10;
@@ -491,26 +495,26 @@ export function buildCityMesh(city, world, quality = "medium", opts = {}) {
         }
       }
       girders.push(boxAt(e.axis === "x" ? e.len : e.w, 1.4, e.axis === "x" ? e.w : e.len, (city.nodes[e.a].x + city.nodes[e.b].x) / 2, -0.7, (city.nodes[e.a].z + city.nodes[e.b].z) / 2));
-    } else if (e.kind === "tunnel") {
-      const A = city.nodes[e.a];
-      const Bn = city.nodes[e.b];
-      const inset = 9;
-      const t0 = inset;
-      const t1 = e.len - inset;
+    } else if (e.kind === "tunnel" && sp) {
+      // walls fill the sidewalk strip out to the block (same span as the
+      // collision solids), roof spans both, portal lintels at each mouth
+      const { t0, t1 } = sp;
+      const thick = SIDEWALK + 0.2;
       for (const side of [-1, 1]) {
-        const a = edgePoint(city, e, t0, side * (e.w / 2 + 0.6));
-        const b = edgePoint(city, e, t1, side * (e.w / 2 + 0.6));
-        tunnelWalls.push(boxAt(Math.abs(b.x - a.x) + 1.2, 7, Math.abs(b.z - a.z) + 1.2, (a.x + b.x) / 2, 3.5, (a.z + b.z) / 2));
+        const a = edgePoint(city, e, t0, side * (e.w / 2 + thick / 2));
+        const b = edgePoint(city, e, t1, side * (e.w / 2 + thick / 2));
+        const along = Math.abs(t1 - t0);
+        tunnelWalls.push(boxAt(e.axis === "x" ? along : thick, 7, e.axis === "x" ? thick : along, (a.x + b.x) / 2, 3.5, (a.z + b.z) / 2));
       }
       const c0 = edgePoint(city, e, t0, 0);
       const c1 = edgePoint(city, e, t1, 0);
-      tunnelWalls.push(boxAt(Math.abs(c1.x - c0.x) + (e.axis === "x" ? 0 : e.w + 2.4), 1, Math.abs(c1.z - c0.z) + (e.axis === "z" ? 0 : e.w + 2.4), (c0.x + c1.x) / 2, 7.4, (c0.z + c1.z) / 2));
+      const span = e.w + 2 * thick;
+      tunnelWalls.push(boxAt(e.axis === "x" ? Math.abs(c1.x - c0.x) : span, 1, e.axis === "z" ? Math.abs(c1.z - c0.z) : span, (c0.x + c1.x) / 2, 7.4, (c0.z + c1.z) / 2));
+      for (const c of [c0, c1]) tunnelWalls.push(boxAt(e.axis === "x" ? 0.8 : span + 0.6, 1.6, e.axis === "x" ? span + 0.6 : 0.8, c.x, 7.1, c.z));
       for (let t = t0 + 4; t < t1; t += 8) {
         const p = edgePoint(city, e, t, 0);
         tunnelLights.push(boxAt(e.axis === "x" ? 2.5 : e.w * 0.7, 0.12, e.axis === "x" ? e.w * 0.7 : 2.5, p.x, 6.85, p.z));
       }
-      void A;
-      void Bn;
     }
   }
   if (rails.length) put("rail", std({ color: "#c8ccd4", roughness: 0.4, metalness: 0.7 }), mergeGeometries(rails));
@@ -852,7 +856,8 @@ export function buildCityMesh(city, world, quality = "medium", opts = {}) {
     dispose() {
       for (const fx of rbFx.values()) fx.cars.forEach((c) => c.dispose());
       group.traverse((o) => {
-        if (o.isMesh && o.geometry && !disposeList.includes(o.geometry)) o.geometry.dispose();
+        // car meshes share cached geometry (carModel.js frees it on game unmount)
+        if (o.isMesh && o.geometry && !o.userData.sharedGeo && !disposeList.includes(o.geometry)) o.geometry.dispose();
       });
       for (const d of disposeList) d && d.dispose && d.dispose();
       if (zoneFx) {

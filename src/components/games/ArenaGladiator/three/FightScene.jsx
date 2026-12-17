@@ -21,10 +21,11 @@ import { bladeSegment } from "../engine/pose.js";
 import { BODY } from "../engine/constants.js";
 import { clamp, wrap, turnToward } from "../engine/math.js";
 import Arena, { cameraClip } from "./Arena.jsx";
-import { buildGladiator, poseGladiator, setFirstPerson, disposeGladiator } from "./gladiator.js";
+import { buildGladiator, poseGladiator, setFirstPerson, disposeGladiator, addBloodSplats } from "./gladiator.js";
 import { createViewModel, poseViewModel, viewModelFlash, viewModelImpact, disposeViewModel } from "./fpView.js";
 import { createEffects } from "./effects.js";
 import { sound } from "../audio/sound.js";
+import { TEST } from "../utils/testHooks.js";
 
 const TP_DIST = 2.65;
 const TP_HEIGHT = 1.52;
@@ -40,6 +41,8 @@ const _e = new THREE.Euler(0, 0, 0, "YXZ");
 const _v = new THREE.Vector3();
 const segA = { x: 0, y: 0, z: 0 };
 const segB = { x: 0, y: 0, z: 0 };
+const hitDir = { x: 0, z: 0 };
+const hitOpts = { drops: 0, dir: hitDir };
 
 export default function FightScene({ fight, ctrl, input, live, arena, playerVis, enemyVis, onEvents, hud, excitement }) {
   const { gl, scene, camera } = useThree();
@@ -48,6 +51,7 @@ export default function FightScene({ fight, ctrl, input, live, arena, playerVis,
   const pRig = useMemo(() => buildGladiator(playerVis.look, playerVis.equip, { shadows: true }), [playerVis]);
   const oRig = useMemo(() => buildGladiator(enemyVis.look, enemyVis.equip, { shadows: true }), [enemyVis]);
   const vm = useMemo(() => createViewModel(playerVis.look, playerVis.equip), [playerVis]);
+  if (TEST) window.__agScene = { gl, scene, camera, pRig, oRig, vm };
   const fxRef = useRef(null);
   useEffect(() => {
     const fx = createEffects(scene);
@@ -205,7 +209,22 @@ export default function FightScene({ fight, ctrl, input, live, arena, playerVis,
           break;
         case "hit": {
           const armored = e.armored || e.part === "head" && (onPlayer ? playerVis.look.helmet : enemyVis.look.helmet) !== "none";
-          fx && fx.burst(armored ? "armor" : "hit", e.point);
+          if (fx) {
+            // blood spray leaves the victim away from the attacker; few drops off armour
+            const vic = onPlayer ? fight.P : fight.O;
+            const att = onPlayer ? fight.O : fight.P;
+            const dx = vic.x - att.x;
+            const dz = vic.z - att.z;
+            const dl = Math.hypot(dx, dz) || 1;
+            hitDir.x = dx / dl;
+            hitDir.z = dz / dl;
+            hitOpts.drops = armored ? (e.part === "head" ? 2 : 8) : e.kind === "heavy" ? 34 : 20;
+            fx.burst(armored ? "armor" : "hit", e.point, hitOpts);
+            // blood stays on the wounded gladiator (skipped with Particles off)
+            if (live.settings.particles && !(armored && e.part === "head")) {
+              addBloodSplats(onPlayer ? pRig : oRig, e.point, armored ? 2 : e.kind === "heavy" ? 6 : 3, e.kind === "heavy" ? 1.3 : 1);
+            }
+          }
           if (armored) sound.hitArmor(e.kind === "heavy");
           else sound.hitFlesh(e.kind === "heavy", onPlayer);
           sound.grunt(onPlayer, e.kind === "heavy");
@@ -265,6 +284,7 @@ export default function FightScene({ fight, ctrl, input, live, arena, playerVis,
         case "ko": {
           const f = e.id === "p" ? fight.P : fight.O;
           fx && setTimeout(() => fxRef.current && fxRef.current.burst("fall", { x: f.x, y: 0, z: f.z }), 700);
+          fx && setTimeout(() => fxRef.current && fxRef.current.burst("pool", { x: f.x - 0.25, y: 0, z: f.z }), 1400);
           sound.cheer(2);
           excitement.current = 1;
           break;

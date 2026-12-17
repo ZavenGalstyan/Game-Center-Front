@@ -35,6 +35,10 @@ export function createParkingCamera() {
   let started = false;
   let impulse = 0;
   let fov = 55;
+  // 0 = driving forward, 1 = reversing; eased with hysteresis so creeping
+  // around zero speed never makes the view jump between the two framings
+  let rev = 0;
+  let revTarget = 0;
 
   return {
     reset(car) {
@@ -48,6 +52,8 @@ export function createParkingCamera() {
       look.set(car.x, 0.8, car.z);
       started = true;
       impulse = 0;
+      rev = 0;
+      revTarget = 0;
     },
 
     kick(strength) {
@@ -63,7 +69,9 @@ export function createParkingCamera() {
       const speed = Math.abs(car.speed);
       const frac = Math.min(1, speed / 9);
       const crawl = 1 - frac; // 1 when stopped, 0 at speed
-      const reversing = car.speed < -0.4;
+      if (car.speed < -0.45) revTarget = 1;
+      else if (car.speed > 0.25) revTarget = 0;
+      rev += (revTarget - rev) * Math.min(1, dt * 2.6);
 
       // heading damping — quick enough that reversing keeps up, smooth enough
       // that it never whips around
@@ -74,8 +82,8 @@ export function createParkingCamera() {
       smoothYaw += delta * yawLerp;
 
       // pull up + back at crawl for a better view around the car
-      const dist = mode.dist * (1 + crawl * 0.18) * (reversing ? 0.82 : 1);
-      const height = mode.height + heightBias + crawl * 1.1 + (reversing ? 1.0 : 0);
+      const dist = mode.dist * (1 + crawl * 0.18) * (1 - 0.18 * rev);
+      const height = mode.height + heightBias + crawl * 1.1 + rev;
 
       const sy = Math.sin(smoothYaw);
       const cy = Math.cos(smoothYaw);
@@ -88,10 +96,10 @@ export function createParkingCamera() {
       pos.lerp(desired, posLerp);
 
       // look at a point ahead of the car (behind it when reversing)
-      const lookAhead = mode.look * (reversing ? -0.7 : 1);
+      const lookAhead = mode.look * (1 - 1.7 * rev);
       targetLook.set(
         car.x + Math.sin(car.yaw) * lookAhead,
-        0.9 + (reversing ? 0.3 : 0),
+        0.9 + 0.3 * rev,
         car.z + Math.cos(car.yaw) * lookAhead,
       );
       look.lerp(targetLook, Math.min(1, dt * 8));

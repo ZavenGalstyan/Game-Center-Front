@@ -70,6 +70,7 @@ export function createRace(def, playerBike, opts = {}) {
       isPlayer,
       name: isPlayer ? "You" : rival.name,
       colors: isPlayer ? playerBike.colors : rival.colors,
+      bikeId: isPlayer ? playerBike.id : rival.bike,
       bike,
       ai: isPlayer ? opts.playerAI || null : createAI(k - 1, difficulty, def.seed || 1),
       nextCp: 0,

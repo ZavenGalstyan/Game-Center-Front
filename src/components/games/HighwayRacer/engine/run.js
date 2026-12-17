@@ -19,7 +19,7 @@
  */
 import {
   BOOST, BOOST_PICKUP, COIN, COUNTDOWN, CRASH_TIME, DENSITY, DESPAWN_BEHIND, LANES, LANE_COUNT, LANE_SPEED,
-  MAX_BOOST_PICKUPS, MAX_COINS, MAX_FRAME, MAX_TRAFFIC, NEAR, PLAYER, SAME_LANE_GAP, SCORE, SPAWN_AHEAD, SPEED,
+  MAX_BOOST_PICKUPS, MAX_COINS, MAX_FRAME, MAX_TRAFFIC, NEAR, PLAYER, SAME_LANE_GAP, SCORE, SPAWN_AHEAD, SPEED, playerHitbox, BUMPER, MIN_TRAFFIC_GAP,
   STEP, VEHICLES, clamp, lerpTable,
 } from "./config.js";
 import { PATTERNS, realize, tierAt, weighted } from "./patterns.js";
@@ -50,8 +50,23 @@ function makeCoin() {
  * `invincible` is for the headless long-run tools only: hits are counted in
  * R.ghostHits instead of ending the run.
  */
+/** 2D separating-axis test: player box (half extents hw, hl, turned by yaw)
+ *  centred at (dx, dz) relative to an axis-aligned traffic box (thw, thl). */
+function boxesTouch(dx, dz, yaw, hw, hl, thw, thl) {
+  const c = Math.abs(Math.cos(yaw));
+  const s = Math.abs(Math.sin(yaw));
+  const cs = Math.cos(yaw);
+  const sn = Math.sin(yaw);
+  if (Math.abs(dx) >= hw * c + hl * s + thw) return false;
+  if (Math.abs(dz) >= hw * s + hl * c + thl) return false;
+  if (Math.abs(dx * cs - dz * sn) >= hw + thw * c + thl * s) return false;
+  if (Math.abs(dx * sn + dz * cs) >= hl + thw * s + thl * c) return false;
+  return true;
+}
+
 export function createRun({ car, seed = (Math.random() * 2 ** 31) | 0, invincible = false } = {}) {
   const tune = carTuning(car);
+  const hit = playerHitbox(car?.look?.style);
   const rng = mulberry32(seed);
   const R = {
     seed,
@@ -266,11 +281,11 @@ export function createRun({ car, seed = (Math.random() * 2 ** 31) | 0, invincibl
     const p = R.player;
     const veh = VEHICLES[c.type];
     const dx = p.x - c.x;
-    const penX = PLAYER.halfWidth + veh.halfWidth - Math.abs(dx);
-    const penZ = PLAYER.halfLength + veh.halfLength - Math.abs(c.z);
+    const penX = hit.halfWidth + veh.halfWidth - Math.abs(dx);
+    const penZ = hit.halfLength + veh.halfLength + BUMPER - Math.abs(c.z);
     const side = penX < penZ * 0.6;
     const dirX = dx === 0 ? (rng() < 0.5 ? -1 : 1) : Math.sign(dx);
-    R.crash = { kind: side ? "side" : c.z < 0 ? "rear" : "front", x: (p.x + c.x) / 2 + (side ? -dirX * PLAYER.halfWidth * 0.5 : 0), z: side ? c.z * 0.5 : -PLAYER.halfLength, carId: c.id, speed: R.speed };
+    R.crash = { kind: side ? "side" : c.z < 0 ? "rear" : "front", x: (p.x + c.x) / 2 + (side ? -dirX * hit.halfWidth * 0.5 : 0), z: side ? c.z * 0.5 : -hit.halfLength, carId: c.id, speed: R.speed };
     // the car we hit is shoved forward; we drop below its speed so the two separate
     c.hit = true;
     c.bump = 1;
@@ -398,8 +413,8 @@ export function createRun({ car, seed = (Math.random() * 2 ** 31) | 0, invincibl
     }
 
     /* traffic */
-    const pHW = PLAYER.halfWidth;
-    const pHL = PLAYER.halfLength;
+    const pHW = hit.halfWidth;
+    const pHL = hit.halfLength;
     for (const c of R.traffic) {
       if (!c.active) continue;
       if (crashed) c.speed = Math.max(0, c.speed - 9 * dt);
@@ -413,7 +428,9 @@ export function createRun({ car, seed = (Math.random() * 2 ** 31) | 0, invincibl
       const veh = VEHICLES[c.type];
       const dx = Math.abs(p.x - c.x);
       const az = Math.abs(c.z);
-      if (dx < pHW + veh.halfWidth * 0.96 && az < pHL + veh.halfLength * 0.97) {
+      // boxes = rendered bodies, so a crash fires on first contact; the player
+      // box turns with the car's yaw (lane changes swing the nose ~0.35 m)
+      if (dx < pHW + veh.halfWidth + pHL * 0.17 && az < pHL + veh.halfLength + BUMPER + 0.2 && boxesTouch(p.x - c.x, -c.z, p.yaw, pHW, pHL, veh.halfWidth, veh.halfLength + BUMPER)) {
         crash(c);
         continue;
       }
@@ -439,6 +456,21 @@ export function createRun({ car, seed = (Math.random() * 2 ** 31) | 0, invincibl
             if (was < 1 && R.boost >= 1) emit("boostReady");
           }
           emit("near", { points: pts, combo: R.combo, side: Math.sign(c.x - p.x) });
+        }
+      }
+    }
+
+    /* traffic spacing: a car shoved by a crash speeds up — it must never
+       drive into the car ahead of it in its lane */
+    for (const a of R.traffic) {
+      if (!a.active) continue;
+      for (const b of R.traffic) {
+        if (b === a || !b.active || b.lane !== a.lane || b.z >= a.z) continue;
+        // b is ahead of a (more negative z)
+        const minD = VEHICLES[a.type].halfLength + VEHICLES[b.type].halfLength + 2 * BUMPER + MIN_TRAFFIC_GAP;
+        if (a.z - b.z < minD) {
+          a.z = b.z + minD;
+          if (a.speed > b.speed) a.speed = b.speed;
         }
       }
     }

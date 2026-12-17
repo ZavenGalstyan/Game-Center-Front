@@ -56,13 +56,9 @@ function Diorama({ colorHex, bodyType, env }) {
         <CarShell color={colorHex} bodyType={bodyType} />
         {[wp.fl, wp.fr, wp.rl, wp.rr].map((p, i) => (
           <group key={i} position={p}>
-            <Wheel r={wp.r} />
+            <Wheel bodyType={bodyType} />
           </group>
         ))}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-          <planeGeometry args={[2.6, 5.2]} />
-          <meshBasicMaterial color="#000" transparent opacity={0.25} depthWrite={false} />
-        </mesh>
       </group>
 
       <Cone position={[-3.4, 2.2]} />

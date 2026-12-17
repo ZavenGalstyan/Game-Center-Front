@@ -66,6 +66,27 @@ if (unreachable.length) {
   ok("every non-secret element is reachable from Fire/Water/Earth/Air");
 }
 
+// 5b. era gating — every era's missions are solvable using only elements of
+// that era and earlier ones (later eras are sealed until unlocked), and the
+// whole book opens once all five eras are.
+const { ERAS, MISSIONS, eraIndexOf, unlockedEraCount } = await import("../data/eras.js");
+for (let e = 0; e < ERAS.length; e++) {
+  const { unlocked: u } = simulateReachable(STARTER_IDS, (id) => eraIndexOf(id) <= e);
+  for (const m of MISSIONS.filter((x) => x.era === e)) {
+    for (const t of m.targets) {
+      if (!ids.has(t)) fail(`mission ${m.id} targets unknown element "${t}"`);
+      else if (eraIndexOf(t) !== e) fail(`mission ${m.id} target "${t}" belongs to era ${eraIndexOf(t)}, not ${e}`);
+      else if (!u.has(t)) fail(`mission ${m.id} target "${t}" is unreachable while only eras <= ${e} are open`);
+    }
+  }
+  // Simulate a player who completes this era's missions: the next era must open.
+  if (e < ERAS.length - 1 && unlockedEraCount(u) < e + 2) fail(`completing era ${e} does not unlock era ${e + 1}`);
+}
+ok(`all ${MISSIONS.length} missions solvable inside their own era; every era unlocks the next`);
+const rares = ELEMENTS.filter((e) => e.rare);
+ok(`${rares.length} rare elements, all reachable: ${rares.every((r) => unlocked.has(r.id))}`);
+if (!rares.every((r) => unlocked.has(r.id))) fail("a rare element is unreachable");
+
 // 6. summary report
 const dupResults = new Map();
 for (const [, , result] of RECIPES) dupResults.set(result, (dupResults.get(result) || 0) + 1);

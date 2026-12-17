@@ -336,7 +336,7 @@ export default function IronFist({ restartSignal = 0, muted = false }) {
         case "quality":
           setQualityS(e.quality);
           commitSave((s) => ({ ...s, quality: e.quality }));
-          setToast("Graphics lowered to Medium to keep the fight smooth.");
+          setToast(e.quality === "low" ? "Graphics lowered to Low to keep the fight smooth." : "Graphics lowered to Medium to keep the fight smooth.");
           break;
         default:
           break;

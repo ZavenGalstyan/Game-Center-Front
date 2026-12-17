@@ -12,6 +12,7 @@
  * each one — see the design brief's "procedural icon" allowance.
  */
 import { useId } from "react";
+import { GLYPHS } from "./glyphs.jsx";
 
 function hashId(id) {
   let h = 0;
@@ -182,15 +183,19 @@ function familyDetail(family, seed) {
 }
 
 export function ElementIcon({ id, family, animated = true, className = "" }) {
+  const gid = `em-g-${useId()}`;
   const Starter = STARTER_ICONS[id];
   if (Starter) return <Starter animated={animated} />;
+  const glyph = GLYPHS[id];
+  if (glyph) {
+    return <svg viewBox="0 0 64 64" className={`em-icon em-icon--art ${className}`} aria-hidden="true">{glyph()}</svg>;
+  }
 
   const seed = hashId(id);
   const pal = paletteFor(family, seed);
   const variant = seed % 3;
   const d = shapePath(family, variant);
   const detail = familyDetail(family, seed);
-  const gid = `em-g-${useId()}`;
 
   return (
     <svg viewBox="0 0 64 64" className={`em-icon em-icon--proc em-icon--${family} ${className}`}>

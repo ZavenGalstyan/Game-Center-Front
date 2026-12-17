@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { ElementIcon } from "./icons.jsx";
 import { getElement } from "../data/elements.js";
-import { chapterInfo } from "../data/chapters.js";
+import { ERAS, eraIndexOf } from "../data/eras.js";
 
 const MILESTONES = new Set([
   "life", "human", "city", "electricity", "computer", "robot", "rocket", "planet", "galaxy", "black_hole",
@@ -15,7 +15,8 @@ const MILESTONES = new Set([
  */
 export default function DiscoveryReveal({ elementId, discoveryNumber, onContinue }) {
   const el = getElement(elementId);
-  const milestone = MILESTONES.has(elementId);
+  const rare = Boolean(el?.rare);
+  const milestone = MILESTONES.has(elementId) || rare;
 
   useEffect(() => {
     const t = setTimeout(onContinue, milestone ? 1600 : 1100);
@@ -25,19 +26,17 @@ export default function DiscoveryReveal({ elementId, discoveryNumber, onContinue
   }, [onContinue, milestone]);
 
   if (!el) return null;
-  const chapter = chapterInfo(el.chapter);
+  const era = ERAS[eraIndexOf(el.id)];
 
   return (
-    <div className={`em-reveal${milestone ? " em-reveal--milestone" : ""}`} onClick={onContinue} role="dialog" aria-label={`New discovery: ${el.name}`}>
+    <div className={`em-reveal${milestone ? " em-reveal--milestone" : ""}${rare ? " em-reveal--rare" : ""}`} onClick={onContinue} role="dialog" aria-label={`New discovery: ${el.name}`}>
       <div className="em-reveal__card" onClick={(e) => e.stopPropagation()}>
-        <span className="em-reveal__label">New Discovery</span>
+        <span className="em-reveal__label">{rare ? "Rare Discovery · +2 Insight" : "New Discovery"}</span>
         <div className="em-reveal__art"><ElementIcon id={el.id} family={el.family} /></div>
         <h2 className="em-reveal__name">{el.name}</h2>
         <p className="em-reveal__desc">{el.desc}</p>
         <div className="em-reveal__meta">
-          <span>{chapter?.name}</span>
-          <span className="em-reveal__dot">•</span>
-          <span>Discovery #{discoveryNumber}</span>
+          <span>{`${era.name} era · Discovery #${discoveryNumber}`}</span>
         </div>
         <button type="button" className="em-btn em-btn--ghost" onClick={onContinue}>Continue</button>
       </div>

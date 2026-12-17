@@ -58,6 +58,60 @@ export function makeGroundTexture(level, env) {
     ctx.stroke();
   }
 
+  // aggregate grain: tiny light/dark chips at two sizes
+  const grainN = Math.round((cw * ch) / 900);
+  for (let i = 0; i < grainN; i++) {
+    const big = Math.random() < 0.25;
+    ctx.fillStyle = `rgba(${Math.random() > 0.55 ? "210,210,205" : "10,10,12"},${0.04 + Math.random() * 0.07})`;
+    const sz = Math.max(1, s * (big ? 0.06 : 0.03));
+    ctx.fillRect(Math.random() * cw, Math.random() * ch, sz, sz);
+  }
+  // hairline cracks
+  ctx.strokeStyle = "rgba(0,0,0,0.16)";
+  ctx.lineWidth = Math.max(1, s * 0.02);
+  for (let i = 0; i < 7; i++) {
+    let x = Math.random() * cw;
+    let y = Math.random() * ch;
+    let a = Math.random() * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    const segs = 6 + Math.floor(Math.random() * 8);
+    for (let k = 0; k < segs; k++) {
+      a += (Math.random() - 0.5) * 1.1;
+      x += Math.cos(a) * s * 0.45;
+      y += Math.sin(a) * s * 0.45;
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  // oil drips and tyre scuffs where cars usually stand / turn
+  for (let i = 0; i < 14; i++) {
+    const x = Math.random() * cw;
+    const y = Math.random() * ch;
+    const r = s * (0.25 + Math.random() * 0.45);
+    const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+    grad.addColorStop(0, "rgba(8,8,10,0.22)");
+    grad.addColorStop(1, "rgba(8,8,10,0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(x, y, r, r * 0.7, Math.random() * 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = "rgba(10,10,12,0.05)";
+  ctx.lineWidth = s * 0.22;
+  ctx.lineCap = "round";
+  for (let i = 0; i < 3; i++) {
+    const x = Math.random() * cw;
+    const y = Math.random() * ch;
+    const r = s * (3 + Math.random() * 4);
+    const a0 = Math.random() * Math.PI * 2;
+    for (const off of [0, s * 1.55]) {
+      ctx.beginPath();
+      ctx.arc(x, y, r + off, a0, a0 + 0.8 + Math.random() * 0.6);
+      ctx.stroke();
+    }
+  }
+
   if (g.wet) {
     for (let i = 0; i < 10; i++) {
       const x = Math.random() * cw;
@@ -211,6 +265,19 @@ export function makeGroundTexture(level, env) {
   ctx.textBaseline = "middle";
   ctx.fillText("P", 0, -dir * zl * 0.24);
   ctx.restore();
+
+  /* ------------------------------------------------- worn paint pass */
+
+  // scatter asphalt-coloured chips over everything so painted lines look
+  // weathered instead of vector-perfect
+  ctx.fillStyle = g.color;
+  const wearN = Math.round((cw * ch) / 700);
+  for (let i = 0; i < wearN; i++) {
+    ctx.globalAlpha = 0.12 + Math.random() * 0.3;
+    const sz = Math.max(1, s * (0.03 + Math.random() * 0.05));
+    ctx.fillRect(Math.random() * cw, Math.random() * ch, sz, sz);
+  }
+  ctx.globalAlpha = 1;
 
   /* ----------------------------------------------------------- output */
 

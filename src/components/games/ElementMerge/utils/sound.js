@@ -82,6 +82,19 @@ export const sfx = {
     if (!on) return;
     [392, 523, 659, 784, 988, 1318].forEach((f, i) => setTimeout(() => tone(f, 0.26, "triangle", 0.06), i * 60));
   },
+  mission(on) {
+    if (!on) return;
+    [659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.2, "triangle", 0.055), i * 90));
+  },
+  era(on) {
+    if (!on) return;
+    [262, 330, 392, 523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.4, "sine", 0.05), i * 85));
+  },
+  rare(on) {
+    if (!on) return;
+    [1046, 1318, 1568, 2093].forEach((f, i) => setTimeout(() => tone(f, 0.3, "sine", 0.045), i * 70));
+  },
+  sealed(on) { if (on) { tone(300, 0.12, "square", 0.025, 260); tone(240, 0.16, "square", 0.02, 200, 0.1); } },
   ui(on) { if (on) tone(540, 0.05, "triangle", 0.03, 680); },
   back(on) { if (on) tone(360, 0.06, "triangle", 0.03, 280); },
   trash(on) { if (on) noiseBurst(0.12, 0.03, 500, "lowpass"); },

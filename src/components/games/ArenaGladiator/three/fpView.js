@@ -20,7 +20,7 @@ import { buildWeaponMesh, buildShieldMesh, disposeShield, matOf } from "./weapon
 import { solveTwoBone, orientBlade } from "./gladiator.js";
 import { leatherTexture } from "./textures.js";
 
-const RAISE = 0.21; // presentation offset (m, camera space)
+const RAISE = 0.25; // presentation offset (m, camera space) — keeps the grip hands on screen
 const PUSH = 0.1;
 const EYE_F = 0.1; // eye sits this far in front of the body axis
 

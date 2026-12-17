@@ -1,4 +1,11 @@
 {
+  "ElementMerge": {
+    "Space": "Космос",
+    "SPACE": "КОСМОС",
+    "Missions": "Задания",
+    "MISSIONS": "ЗАДАНИЯ",
+    "Insight": "Озарение"
+  },
   "Escape100": {
     "ORBIT": "ORBIT",
     "DOOR": "DOOR",

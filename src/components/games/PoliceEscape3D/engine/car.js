@@ -22,6 +22,7 @@ import { clamp, wrapAngle, approach } from "./util.js";
 export const CAR_R = 1.05;
 export const AXLE = 1.25;
 const REVERSE_MAX = 12;
+const MAX_MOVE = 0.35; // m per collision sub-move (< CAR_R / 3)
 
 /** Physics parameters from the four 1..10 stats shown in the garage. */
 export function paramsFor(stats) {
@@ -136,12 +137,32 @@ export function stepCar(car, city, inp, dt, opts = {}) {
   car.fwd = fwd;
   car.side = side;
 
-  car.x += car.vx * dt;
-  car.z += car.vz * dt;
   car.wheelSpin += (fwd * dt) / 0.36;
   car.bump *= Math.exp(-8 * dt);
 
-  // --- collisions with the city (+ roadblocks) ---------------------------------------
+  // --- move + collide, swept: never more than MAX_MOVE per sub-move, so even
+  // nitro speeds (or a hard shove) can't skip a wall thinner than the car
+  const dist = Math.hypot(car.vx, car.vz) * dt;
+  const n = Math.min(8, Math.max(1, Math.ceil(dist / MAX_MOVE)));
+  for (let k = 0; k < n; k++) {
+    car.x += (car.vx * dt) / n;
+    car.z += (car.vz * dt) / n;
+    resolveSolids(car, city, opts.extra, impacts);
+  }
+  const s2 = Math.sin(car.h);
+  const c2 = Math.cos(car.h);
+  car.fwd = car.vx * s2 + car.vz * c2;
+  car.side = car.vx * c2 - car.vz * s2;
+  return impacts;
+}
+
+
+/**
+ * Push a car's two axle circles out of the city's solid rectangles (+ extra
+ * ones, e.g. roadblocks): removes the into-the-wall speed, eases the heading
+ * along the wall, records hard impacts. Also used after car-to-car shoves.
+ */
+export function resolveSolids(car, city, extra, impacts) {
   for (let iter = 0; iter < 2; iter++) {
     for (const k of [-1, 1]) {
       const cx = car.x + Math.sin(car.h) * AXLE * k;
@@ -185,18 +206,13 @@ export function stepCar(car, city, inp, dt, opts = {}) {
           const along = Math.sign(Math.sin(car.h) * tx + Math.cos(car.h) * tz) || 1;
           const th = Math.atan2(tx * along, tz * along);
           car.h = wrapAngle(car.h + wrapAngle(th - car.h) * Math.min(1, -vn * 0.03));
-          if (-vn > 2.5) impacts.push({ vn: -vn, x: cx - nx * CAR_R, z: cz - nz * CAR_R, kind: s.kind || "wall" });
+          if (-vn > 2.5) impacts?.push({ vn: -vn, x: cx - nx * CAR_R, z: cz - nz * CAR_R, kind: s.kind || "wall" });
         }
       };
       for (const i of solidsNear(city, cx, cz, CAR_R + 1)) hit(city.solids[i]);
-      if (opts.extra) for (const s of opts.extra) if (Math.abs(s.x0 + s.x1 - 2 * cx) < s.x1 - s.x0 + 6 && Math.abs(s.z0 + s.z1 - 2 * cz) < s.z1 - s.z0 + 6) hit(s);
+      if (extra) for (const s of extra) if (Math.abs(s.x0 + s.x1 - 2 * cx) < s.x1 - s.x0 + 6 && Math.abs(s.z0 + s.z1 - 2 * cz) < s.z1 - s.z0 + 6) hit(s);
     }
   }
-  const s2 = Math.sin(car.h);
-  const c2 = Math.cos(car.h);
-  car.fwd = car.vx * s2 + car.vz * c2;
-  car.side = car.vx * c2 - car.vz * s2;
-  return impacts;
 }
 
 /** Damage from an impact of normal speed vn (m/s): minor contacts are free. */

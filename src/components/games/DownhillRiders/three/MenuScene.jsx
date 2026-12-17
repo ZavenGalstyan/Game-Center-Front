@@ -296,9 +296,9 @@ function Backdrop({ mode, bike, spinRef }) {
     world.dispose();
     paddock.dispose();
   }, [world, paddock]);
-  const rider = useMemo(() => createRider(bike.colors, { shadows: true, blobTex: shadowTex() }), [bike]);
+  const rider = useMemo(() => createRider(bike.colors, { shadows: true, blobTex: shadowTex(), bike: bike.id }), [bike]);
   useEffect(() => () => rider.dispose(), [rider]);
-  const showBike = useMemo(() => createRider(bike.colors, { shadows: true }), [bike]);
+  const showBike = useMemo(() => createRider(bike.colors, { shadows: true, bike: bike.id }), [bike]);
   useEffect(() => () => showBike.dispose(), [showBike]);
   const t = useRef(0);
   const camPos = useMemo(() => new THREE.Vector3(), []);

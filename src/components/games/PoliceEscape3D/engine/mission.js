@@ -20,8 +20,8 @@
  *
  * Fixed 120 Hz steps, seeded randomness: the same inputs replay the same run.
  */
-import { buildCity, locate, fieldFrom, sourcesAt, lineOfSight, edgePoint, nearestNode } from "./city.js";
-import { createCar, paramsFor, stepCar, impactDamage, placeCar, CAR_R, AXLE } from "./car.js";
+import { buildCity, locate, fieldFrom, sourcesAt, lineOfSight, edgePoint, nearestNode, insideSolid } from "./city.js";
+import { createCar, paramsFor, stepCar, resolveSolids, impactDamage, placeCar, CAR_R, AXLE } from "./car.js";
 import { createPolice, policeThink, placePolice, PSTATE } from "./police.js";
 import { createTraffic, stepTraffic, knockTraffic } from "./traffic.js";
 import { mulberry32, clamp, wrapAngle } from "./util.js";
@@ -363,6 +363,9 @@ function step(run, input) {
   stepTrafficAll(run, dt);
   // --- car ↔ car -------------------------------------------------------------------------
   carContacts(run);
+  // shoves between cars must never leave anyone inside a wall
+  resolveSolids(run.player, city, rbRects);
+  for (const c of run.police) if (c.car) resolveSolids(c.car, city, rbRects);
 
   // --- intensity / spawns -------------------------------------------------------------------
   const pol = run.def.police || {};
@@ -565,6 +568,11 @@ function carContacts(run) {
         A.car.vx += rv * best.nx * 0.9;
         A.car.vz += rv * best.nz * 0.9;
         knockTraffic(t, best.nx * Math.min(3, vn * 0.12 + pen), best.nz * Math.min(3, vn * 0.12 + pen), (run.rand() - 0.5) * Math.min(0.8, vn * 0.04));
+        // a knocked car stays out of walls (tunnels, railings, buildings)
+        for (let g = 0; g < 4 && insideSolid(run.city, t.base.x + t.off.x, t.base.z + t.off.z, CAR_R * 0.9); g++) {
+          t.off.x *= 0.5;
+          t.off.z *= 0.5;
+        }
         if (A.kind === "player") damage(run, impactDamage(vn, player.p, 0.8), { vn, x: t.x, z: t.z, kind: "traffic" });
         else if (vn > 16) disableCop(run, A.cop, vn);
       }
