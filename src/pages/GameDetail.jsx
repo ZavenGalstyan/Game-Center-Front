@@ -292,7 +292,7 @@ const GAME_DECORATIONS = {
   "Shadow Runner: Urban Escape": "shadow-runner",
   "Shadow Runner": "shadow-runner",
   "Vice Streets 3D": "vice-streets-3d",
-  "Hulk: Open World 3D": "hulk",
+  "Hulk: Open World 3D": "hulk-open-world-3d",
   "My Little Buddy": "my-little-buddy",
   "Teddy Quest: Magical Kingdom": "teddy-quest",
   "Teddy Quest": "teddy-quest",
