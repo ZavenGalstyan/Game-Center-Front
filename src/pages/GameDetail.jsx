@@ -242,7 +242,7 @@ const GAME_DECORATIONS = {
   // Task 1: 10 games
   "Dungeon Knight": "dungeon-knight",
   "Night Corridor": "night-corridor",
-  "Web Hero: City Defender": "web-hero",
+  "Web Hero: City Defender": "web-hero-city-defender",
   "Pirate Cove": "pirate-cove",
   "Mountain Journey": "mountain-journey",
   "Zombie Outbreak": "zombie-outbreak",
