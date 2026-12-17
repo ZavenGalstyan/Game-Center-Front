@@ -3771,27 +3771,34 @@ h3 {
   z-index: -1;
 }
 
-/* Air Hockey: neon air hockey table with player and AI mallets, fast-moving puck with motion trails */
+/* Air Hockey: futuristic neon table in three-quarter view with glowing paddles and a fast puck */
 .game-page__about[data-decoration="air-hockey"]::before {
   content: "";
-  width: 340px;
-  height: 340px;
-  right: -35px;
-  bottom: -50px;
+  width: 360px;
+  height: 100%;
+  right: 0;
+  top: 0;
   font-size: unset;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='ahTable' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='rgba(0,40,60,0.18)'/%3E%3Cstop offset='50%25' stop-color='rgba(0,60,80,0.15)'/%3E%3Cstop offset='100%25' stop-color='rgba(0,30,50,0.12)'/%3E%3C/linearGradient%3E%3ClinearGradient id='ahPlayerMallet' x1='20%25' y1='20%25' x2='80%25' y2='80%25'%3E%3Cstop offset='0%25' stop-color='rgba(0,232,220,0.28)'/%3E%3Cstop offset='50%25' stop-color='rgba(0,200,200,0.22)'/%3E%3Cstop offset='100%25' stop-color='rgba(0,160,180,0.16)'/%3E%3C/linearGradient%3E%3ClinearGradient id='ahAiMallet' x1='20%25' y1='20%25' x2='80%25' y2='80%25'%3E%3Cstop offset='0%25' stop-color='rgba(255,80,120,0.28)'/%3E%3Cstop offset='50%25' stop-color='rgba(220,60,100,0.22)'/%3E%3Cstop offset='100%25' stop-color='rgba(180,40,80,0.16)'/%3E%3C/linearGradient%3E%3ClinearGradient id='ahPuck' x1='30%25' y1='30%25' x2='70%25' y2='70%25'%3E%3Cstop offset='0%25' stop-color='rgba(255,255,255,0.25)'/%3E%3Cstop offset='50%25' stop-color='rgba(200,220,255,0.2)'/%3E%3Cstop offset='100%25' stop-color='rgba(150,180,220,0.15)'/%3E%3C/linearGradient%3E%3CradialGradient id='ahGlow' cx='50%25' cy='50%25' r='50%25'%3E%3Cstop offset='0%25' stop-color='rgba(0,232,220,0.15)'/%3E%3Cstop offset='100%25' stop-color='rgba(0,232,220,0)'/%3E%3C/radialGradient%3E%3CradialGradient id='ahPuckGlow' cx='50%25' cy='50%25' r='50%25'%3E%3Cstop offset='0%25' stop-color='rgba(200,230,255,0.2)'/%3E%3Cstop offset='100%25' stop-color='rgba(200,230,255,0)'/%3E%3C/radialGradient%3E%3C/defs%3E%3C!-- Table surface (angled perspective) --%3E%3Cpath d='M15 25 L85 20 L90 80 L10 85 Z' fill='url(%23ahTable)' stroke='rgba(0,232,220,0.12)' stroke-width='1.5'/%3E%3C!-- Table inner border/rail --%3E%3Cpath d='M18 28 L82 23 L86 77 L14 81 Z' fill='none' stroke='rgba(0,200,220,0.1)' stroke-width='1'/%3E%3C!-- Center line --%3E%3Cpath d='M16.5 55 L87.5 50' stroke='rgba(0,232,220,0.08)' stroke-width='1' stroke-dasharray='4 2'/%3E%3C!-- Center circle --%3E%3Cellipse cx='52' cy='52' rx='10' ry='8' fill='none' stroke='rgba(0,232,220,0.1)' stroke-width='1'/%3E%3Ccircle cx='52' cy='52' r='2' fill='rgba(0,232,220,0.08)'/%3E%3C!-- Player goal (bottom) --%3E%3Cpath d='M36 83 L64 82' stroke='rgba(0,232,220,0.2)' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M38 85 L62 84' stroke='rgba(0,180,200,0.12)' stroke-width='2' stroke-linecap='round'/%3E%3C!-- AI goal (top) --%3E%3Cpath d='M38 22 L62 21' stroke='rgba(255,80,120,0.2)' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M40 20 L60 19' stroke='rgba(200,60,100,0.12)' stroke-width='2' stroke-linecap='round'/%3E%3C!-- Goal glow effects --%3E%3Cellipse cx='50' cy='83' rx='14' ry='4' fill='rgba(0,232,220,0.04)'/%3E%3Cellipse cx='50' cy='21' rx='12' ry='3' fill='rgba(255,80,120,0.04)'/%3E%3C!-- Puck with motion trails --%3E%3Cpath d='M25 58 L38 54' stroke='rgba(200,230,255,0.08)' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M18 60 L30 56' stroke='rgba(200,230,255,0.05)' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M12 62 L22 58' stroke='rgba(200,230,255,0.03)' stroke-width='2' stroke-linecap='round'/%3E%3C!-- Puck glow --%3E%3Ccircle cx='45' cy='52' r='8' fill='url(%23ahPuckGlow)'/%3E%3C!-- Puck --%3E%3Ccircle cx='45' cy='52' r='5' fill='url(%23ahPuck)' stroke='rgba(200,230,255,0.2)' stroke-width='0.8'/%3E%3Ccircle cx='45' cy='52' r='3' fill='none' stroke='rgba(255,255,255,0.1)' stroke-width='0.5'/%3E%3C!-- Puck highlight --%3E%3Cellipse cx='43' cy='50' rx='2' ry='1.2' fill='rgba(255,255,255,0.12)'/%3E%3C!-- Player mallet (cyan, bottom) --%3E%3Ccircle cx='50' cy='72' r='10' fill='url(%23ahGlow)'/%3E%3Ccircle cx='50' cy='72' r='7' fill='url(%23ahPlayerMallet)' stroke='rgba(0,232,220,0.25)' stroke-width='1'/%3E%3Ccircle cx='50' cy='72' r='4' fill='rgba(0,80,90,0.2)' stroke='rgba(0,200,220,0.15)' stroke-width='0.8'/%3E%3C!-- Player mallet highlight --%3E%3Cellipse cx='47' cy='69' rx='2.5' ry='1.5' fill='rgba(0,255,255,0.1)'/%3E%3C!-- AI mallet (pink/red, top) --%3E%3Ccircle cx='55' cy='32' r='9' fill='rgba(255,80,120,0.06)'/%3E%3Ccircle cx='55' cy='32' r='6.5' fill='url(%23ahAiMallet)' stroke='rgba(255,80,120,0.25)' stroke-width='1'/%3E%3Ccircle cx='55' cy='32' r='3.5' fill='rgba(100,30,50,0.2)' stroke='rgba(220,60,100,0.15)' stroke-width='0.8'/%3E%3C!-- AI mallet highlight --%3E%3Cellipse cx='52.5' cy='29.5' rx='2' ry='1.2' fill='rgba(255,150,180,0.1)'/%3E%3C!-- Impact particles around puck --%3E%3Ccircle cx='52' cy='48' r='1.2' fill='rgba(0,232,220,0.12)'/%3E%3Ccircle cx='38' cy='55' r='1' fill='rgba(200,230,255,0.1)'/%3E%3Ccircle cx='48' cy='58' r='0.8' fill='rgba(0,232,220,0.08)'/%3E%3Ccircle cx='42' cy='46' r='1.1' fill='rgba(200,230,255,0.09)'/%3E%3C!-- Decorative speed lines --%3E%3Cpath d='M30 50 L35 49' stroke='rgba(0,232,220,0.06)' stroke-width='0.8' stroke-linecap='round'/%3E%3Cpath d='M32 54 L38 52' stroke='rgba(0,232,220,0.05)' stroke-width='0.6' stroke-linecap='round'/%3E%3C!-- Corner accents --%3E%3Ccircle cx='18' cy='28' r='2' fill='rgba(0,232,220,0.06)'/%3E%3Ccircle cx='82' cy='23' r='2' fill='rgba(255,80,120,0.06)'/%3E%3Ccircle cx='86' cy='77' r='2' fill='rgba(0,232,220,0.05)'/%3E%3Ccircle cx='14' cy='81' r='2' fill='rgba(0,232,220,0.05)'/%3E%3C!-- Score indicators --%3E%3Crect x='88' y='38' width='8' height='12' rx='1.5' fill='none' stroke='rgba(0,232,220,0.08)' stroke-width='0.8'/%3E%3Ctext x='92' y='47' font-size='6' fill='rgba(0,232,220,0.12)' text-anchor='middle' font-family='sans-serif'%3E7%3C/text%3E%3Crect x='88' y='52' width='8' height='12' rx='1.5' fill='none' stroke='rgba(255,80,120,0.08)' stroke-width='0.8'/%3E%3Ctext x='92' y='61' font-size='6' fill='rgba(255,80,120,0.12)' text-anchor='middle' font-family='sans-serif'%3E5%3C/text%3E%3C!-- Ambient glow particles --%3E%3Ccircle cx='25' cy='40' r='1.3' fill='rgba(0,232,220,0.06)'/%3E%3Ccircle cx='75' cy='65' r='1' fill='rgba(255,80,120,0.05)'/%3E%3Ccircle cx='70' cy='45' r='0.9' fill='rgba(0,232,220,0.05)'/%3E%3C/svg%3E");
-  background-size: contain;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.3) 15%, rgba(0,0,0,0.7) 35%, black 50%);
+  mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.3) 15%, rgba(0,0,0,0.7) 35%, black 50%);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 145' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3CradialGradient id='ahBg' cx='70%25' cy='50%25' r='75%25'%3E%3Cstop offset='0' stop-color='%234a1fa0' stop-opacity='.7'/%3E%3Cstop offset='.55' stop-color='%2314124a' stop-opacity='.55'/%3E%3Cstop offset='1' stop-color='%23050a2a' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='ahSurf' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%231a2a7a'/%3E%3Cstop offset='.5' stop-color='%2314225e'/%3E%3Cstop offset='1' stop-color='%230c1544'/%3E%3C/linearGradient%3E%3CradialGradient id='ahGlowC' cx='.5' cy='.5' r='.5'%3E%3Cstop offset='0' stop-color='%234de3ff' stop-opacity='.6'/%3E%3Cstop offset='1' stop-color='%234de3ff' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='ahGlowR' cx='.5' cy='.5' r='.5'%3E%3Cstop offset='0' stop-color='%23ff2f55' stop-opacity='.65'/%3E%3Cstop offset='1' stop-color='%23ff2f55' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='ahImpact' cx='.5' cy='.5' r='.5'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.95'/%3E%3Cstop offset='.25' stop-color='%239af0ff' stop-opacity='.7'/%3E%3Cstop offset='.6' stop-color='%23ff4fd8' stop-opacity='.3'/%3E%3Cstop offset='1' stop-color='%237a2cff' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='ahTopC' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23bff6ff'/%3E%3Cstop offset='.4' stop-color='%232fc8ee'/%3E%3Cstop offset='1' stop-color='%230a5f9e'/%3E%3C/linearGradient%3E%3ClinearGradient id='ahSideC' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%231d86c4'/%3E%3Cstop offset='.5' stop-color='%230b4f86'/%3E%3Cstop offset='1' stop-color='%23062a55'/%3E%3C/linearGradient%3E%3ClinearGradient id='ahTopR' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ffb3bf'/%3E%3Cstop offset='.4' stop-color='%23e8283f'/%3E%3Cstop offset='1' stop-color='%237a0a24'/%3E%3C/linearGradient%3E%3ClinearGradient id='ahSideR' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23c21c36'/%3E%3Cstop offset='.5' stop-color='%237d0e28'/%3E%3Cstop offset='1' stop-color='%233e0516'/%3E%3C/linearGradient%3E%3ClinearGradient id='ahKnob' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.5' stop-color='%23b8c4dc'/%3E%3Cstop offset='1' stop-color='%235d6a8c'/%3E%3C/linearGradient%3E%3ClinearGradient id='ahPuck' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='.35' stop-color='%23cfd8ea'/%3E%3Cstop offset='.7' stop-color='%237c88a8'/%3E%3Cstop offset='1' stop-color='%233c4668'/%3E%3C/linearGradient%3E%3ClinearGradient id='ahTrC' gradientUnits='userSpaceOnUse' x1='238' y1='66' x2='176' y2='108'%3E%3Cstop offset='0' stop-color='%234de3ff' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%234de3ff' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='ahTrM' gradientUnits='userSpaceOnUse' x1='238' y1='66' x2='180' y2='104'%3E%3Cstop offset='0' stop-color='%23ff4fd8' stop-opacity='.9'/%3E%3Cstop offset='1' stop-color='%23ff4fd8' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cfilter id='ahB1' x='-30%25' y='-30%25' width='160%25' height='160%25'%3E%3CfeGaussianBlur stdDeviation='1.2'/%3E%3C/filter%3E%3Cfilter id='ahB3' x='-50%25' y='-50%25' width='200%25' height='200%25'%3E%3CfeGaussianBlur stdDeviation='3'/%3E%3C/filter%3E%3Cfilter id='ahB6' x='-50%25' y='-50%25' width='200%25' height='200%25'%3E%3CfeGaussianBlur stdDeviation='6'/%3E%3C/filter%3E%3CclipPath id='ahTable'%3E%3Cpolygon points='120,18 318,18 420,150 20,150'/%3E%3C/clipPath%3E%3Cg id='ahPadC'%3E%3Cpath d='M-20 0 V6 A20 7.5 0 0 0 20 6 V0 Z' fill='url(%23ahSideC)'/%3E%3Cellipse cx='0' cy='0' rx='20' ry='7.5' fill='url(%23ahTopC)'/%3E%3Cellipse cx='0' cy='0' rx='19.4' ry='7.1' fill='none' stroke='%23e8fcff' stroke-width='1.1'/%3E%3Cellipse cx='0' cy='0' rx='12.5' ry='4.6' fill='%23073a6a' opacity='.55'/%3E%3Cellipse cx='0' cy='-.3' rx='12.5' ry='4.6' fill='none' stroke='%239af0ff' stroke-width='.7' opacity='.8'/%3E%3Cpath d='M-6 -1 V-5 A6.5 2.6 0 0 0 6.5 -5 V-1 Z' fill='url(%23ahKnob)'/%3E%3Cellipse cx='0' cy='-5.5' rx='6.5' ry='2.6' fill='url(%23ahKnob)'/%3E%3Cellipse cx='-1.8' cy='-5.9' rx='2.6' ry='.9' fill='%23fff'/%3E%3Cpath d='M-14 -3 Q-8 -7 0 -7' fill='none' stroke='%23fff' stroke-width='.9' opacity='.6'/%3E%3C/g%3E%3Cg id='ahPadR'%3E%3Cpath d='M-20 0 V6 A20 7.5 0 0 0 20 6 V0 Z' fill='url(%23ahSideR)'/%3E%3Cellipse cx='0' cy='0' rx='20' ry='7.5' fill='url(%23ahTopR)'/%3E%3Cellipse cx='0' cy='0' rx='19.4' ry='7.1' fill='none' stroke='%23ffd6dc' stroke-width='1.1'/%3E%3Cellipse cx='0' cy='0' rx='12.5' ry='4.6' fill='%234a0618' opacity='.55'/%3E%3Cellipse cx='0' cy='-.3' rx='12.5' ry='4.6' fill='none' stroke='%23ff9aa8' stroke-width='.7' opacity='.8'/%3E%3Cpath d='M-6 -1 V-5 A6.5 2.6 0 0 0 6.5 -5 V-1 Z' fill='url(%23ahKnob)'/%3E%3Cellipse cx='0' cy='-5.5' rx='6.5' ry='2.6' fill='url(%23ahKnob)'/%3E%3Cellipse cx='-1.8' cy='-5.9' rx='2.6' ry='.9' fill='%23fff'/%3E%3Cpath d='M-14 -3 Q-8 -7 0 -7' fill='none' stroke='%23fff' stroke-width='.9' opacity='.6'/%3E%3C/g%3E%3Cg id='ahPuckG'%3E%3Cpath d='M-8 0 V3 A8 3.4 0 0 0 8 3 V0 Z' fill='%234a5478'/%3E%3Cellipse cx='0' cy='0' rx='8' ry='3.4' fill='url(%23ahPuck)'/%3E%3Cellipse cx='0' cy='0' rx='5.2' ry='2.1' fill='none' stroke='%23fff' stroke-width='.6' opacity='.8'/%3E%3Cellipse cx='-2.2' cy='-.6' rx='2.4' ry='.8' fill='%23fff'/%3E%3C/g%3E%3C/defs%3E%3Crect width='320' height='145' fill='url(%23ahBg)'/%3E%3Cellipse cx='230' cy='6' rx='90' ry='14' fill='%239a5cff' opacity='.3' filter='url(%23ahB6)'/%3E%3Cpath d='M110 7 L320 7' stroke='%234de3ff' stroke-width='2' opacity='.75' filter='url(%23ahB1)'/%3E%3Cpath d='M110 7 L320 7' stroke='%23e8fbff' stroke-width='.6'/%3E%3Cg filter='url(%23ahB1)'%3E%3Ccircle cx='150' cy='10' r='3' fill='%234de3ff' opacity='.4'/%3E%3Ccircle cx='300' cy='9' r='4' fill='%23ff2f55' opacity='.45'/%3E%3Ccircle cx='196' cy='4' r='2.5' fill='%23ff4fd8' opacity='.45'/%3E%3Ccircle cx='120' cy='100' r='3' fill='%239a5cff' opacity='.35'/%3E%3C/g%3E%3Cellipse cx='260' cy='72' rx='70' ry='45' fill='%23ff2f55' opacity='.12' filter='url(%23ahB6)'/%3E%3Cellipse cx='170' cy='100' rx='60' ry='36' fill='%232fc8ee' opacity='.16' filter='url(%23ahB6)'/%3E%3Cpolygon points='120,18 318,18 420,150 20,150' fill='url(%23ahSurf)'/%3E%3Cg clip-path='url(%23ahTable)'%3E%3Cg fill='none' stroke='%238fb6ff' stroke-linecap='round' stroke-width='.9' opacity='.45'%3E%3Cpath d='M110 28 H330' stroke-dasharray='.1 3'/%3E%3Cpath d='M100 38 H340' stroke-dasharray='.1 3.4'/%3E%3Cpath d='M90 49 H350' stroke-dasharray='.1 3.9'/%3E%3Cpath d='M80 61 H360' stroke-dasharray='.1 4.4'/%3E%3Cpath d='M70 74 H370' stroke-dasharray='.1 5'/%3E%3Cpath d='M58 89 H380' stroke-dasharray='.1 5.7'/%3E%3Cpath d='M46 105 H390' stroke-dasharray='.1 6.4'/%3E%3Cpath d='M34 123 H400' stroke-dasharray='.1 7.2'/%3E%3Cpath d='M20 143 H410' stroke-dasharray='.1 8'/%3E%3C/g%3E%3Cpath d='M60 78 H400' stroke='%23ff2f55' stroke-width='3' opacity='.4' filter='url(%23ahB1)'/%3E%3Cpath d='M60 78 H400' stroke='%23ffc0cb' stroke-width='.9'/%3E%3Cellipse cx='219' cy='78' rx='44' ry='15' fill='none' stroke='%234de3ff' stroke-width='3' opacity='.4' filter='url(%23ahB1)'/%3E%3Cellipse cx='219' cy='78' rx='44' ry='15' fill='none' stroke='%23d8fbff' stroke-width='1'/%3E%3Cellipse cx='219' cy='78' rx='6' ry='2.2' fill='%23ff2f55' opacity='.7'/%3E%3Cpath d='M170 18 Q219 48 268 18' fill='none' stroke='%23ff2f55' stroke-width='2.4' opacity='.4' filter='url(%23ahB1)'/%3E%3Cpath d='M170 18 Q219 48 268 18' fill='none' stroke='%23ffb3bf' stroke-width='.9'/%3E%3Cpath d='M110 150 Q219 100 330 150' fill='none' stroke='%234de3ff' stroke-width='2.4' opacity='.35' filter='url(%23ahB1)'/%3E%3Cpath d='M110 150 Q219 100 330 150' fill='none' stroke='%23bff6ff' stroke-width='.9' opacity='.8'/%3E%3Cpath d='M120 18 L190 18 L110 150 L20 150 Z' fill='%23fff' opacity='.07'/%3E%3Cpath d='M240 18 L262 18 L250 150 L212 150 Z' fill='%23fff' opacity='.05'/%3E%3Cellipse cx='262' cy='46' rx='34' ry='11' fill='url(%23ahGlowR)'/%3E%3Cellipse cx='172' cy='122' rx='44' ry='14' fill='url(%23ahGlowC)'/%3E%3C/g%3E%3Cpath d='M120 18 L20 150' stroke='%234de3ff' stroke-width='5' opacity='.5' filter='url(%23ahB1)'/%3E%3Cpath d='M120 18 L20 150' stroke='%23bff6ff' stroke-width='1.6'/%3E%3Cpath d='M318 18 L420 150' stroke='%23ff4fd8' stroke-width='5' opacity='.5' filter='url(%23ahB1)'/%3E%3Cpath d='M318 18 L420 150' stroke='%23ffd6f6' stroke-width='1.6'/%3E%3Cpath d='M120 18 L170 18 M268 18 L318 18' stroke='%23c8d4ee' stroke-width='3'/%3E%3Cpath d='M120 16.5 L170 16.5 M268 16.5 L318 16.5' stroke='%23fff' stroke-width='1'/%3E%3Cpath d='M170 18 L268 18 L262 12 L176 12 Z' fill='%2306081f'/%3E%3Cpath d='M170 18 L268 18' stroke='%23ff2f55' stroke-width='3' opacity='.8' filter='url(%23ahB1)'/%3E%3Cpath d='M170 18 L268 18' stroke='%23ffc0cb' stroke-width='.9'/%3E%3Cellipse cx='262' cy='47' rx='17' ry='5' fill='%2305081f' opacity='.55' filter='url(%23ahB1)'/%3E%3Cuse href='%23ahPadR' transform='translate(262 38) scale(.78)'/%3E%3Cpath d='M238 61 L168 110 L174 113 L242 70 Z' fill='url(%23ahTrC)' filter='url(%23ahB1)'/%3E%3Cpath d='M232 59 L182 96 L184 100 L236 66 Z' fill='url(%23ahTrM)' filter='url(%23ahB1)'/%3E%3Cpath d='M239 66 L176 109' stroke='%23fff' stroke-width='.9' opacity='.7'/%3E%3Cg opacity='.35'%3E%3Cuse href='%23ahPuckG' transform='translate(214 84) scale(.9)'/%3E%3C/g%3E%3Cg opacity='.18'%3E%3Cuse href='%23ahPuckG' transform='translate(194 98) scale(.85)'/%3E%3C/g%3E%3Cellipse cx='240' cy='68' rx='15' ry='8' fill='%234de3ff' opacity='.5' filter='url(%23ahB3)'/%3E%3Cuse href='%23ahPuckG' transform='translate(240 66) scale(1.15)'/%3E%3Cellipse cx='168' cy='124' rx='30' ry='9' fill='%2305081f' opacity='.55' filter='url(%23ahB1)'/%3E%3Cellipse cx='168' cy='116' rx='36' ry='14' fill='%234de3ff' opacity='.28' filter='url(%23ahB3)'/%3E%3Cuse href='%23ahPadC' transform='translate(168 113) scale(1.3)'/%3E%3Ccircle cx='196' cy='100' r='22' fill='url(%23ahImpact)'/%3E%3Cg fill='%23e8fdff' opacity='.95'%3E%3Cpath d='M196 100 L212 90 L199 98Z'/%3E%3Cpath d='M196 100 L214 106 L199 102Z'/%3E%3Cpath d='M196 100 L200 80 L197 98Z'/%3E%3Cpath d='M196 100 L184 86 L194 98Z'/%3E%3C/g%3E%3Ccircle cx='196' cy='100' r='3.5' fill='%23fff'/%3E%3Cpath d='M190 86 A16 16 0 0 1 214 98' fill='none' stroke='%239af0ff' stroke-width='1' opacity='.7'/%3E%3Cg stroke-linecap='round'%3E%3Cpath d='M202 96 L224 84' stroke='%239af0ff' stroke-width='1.1'/%3E%3Cpath d='M200 92 L208 72' stroke='%23ff7ae6' stroke-width='1'/%3E%3Cpath d='M204 102 L226 108' stroke='%23ffe27a' stroke-width='1'/%3E%3Cpath d='M192 94 L180 76' stroke='%234de3ff' stroke-width='1'/%3E%3C/g%3E%3Cg%3E%3Ccircle cx='226' cy='83' r='1.3' fill='%23fff'/%3E%3Ccircle cx='209' cy='71' r='1.2' fill='%23ff7ae6'/%3E%3Ccircle cx='228' cy='109' r='1.2' fill='%23ffe27a'/%3E%3Ccircle cx='179' cy='75' r='1.2' fill='%234de3ff'/%3E%3Ccircle cx='252' cy='84' r='1.1' fill='%23fff'/%3E%3Ccircle cx='214' cy='60' r='1' fill='%234de3ff'/%3E%3Ccircle cx='282' cy='60' r='1.2' fill='%23ff7ae6'/%3E%3Ccircle cx='150' cy='92' r='1' fill='%23fff'/%3E%3Ccircle cx='300' cy='96' r='1.2' fill='%234de3ff'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: auto 100%;
   background-repeat: no-repeat;
+  background-position: center center;
 }
 
 .game-page__about[data-decoration="air-hockey"]::after {
   content: "";
   position: absolute;
-  right: -50px;
-  bottom: -65px;
-  width: 400px;
-  height: 400px;
-  background: radial-gradient(ellipse 58% 50% at 52% 48%, rgba(0, 232, 220, 0.06) 0%, rgba(255, 80, 120, 0.03) 30%, rgba(0, 180, 200, 0.02) 55%, transparent 70%);
+  right: 0;
+  top: 0;
+  width: 360px;
+  height: 100%;
+  background:
+    radial-gradient(ellipse 50% 45% at 70% 35%, rgba(255, 47, 85, 0.09) 0%, transparent 55%),
+    radial-gradient(ellipse 55% 50% at 45% 75%, rgba(77, 227, 255, 0.08) 0%, transparent 55%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.3) 15%, rgba(0,0,0,0.7) 35%, black 50%);
+  mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.3) 15%, rgba(0,0,0,0.7) 35%, black 50%);
   pointer-events: none;
   z-index: -1;
 }
@@ -7409,17 +7416,11 @@ h3 {
 
   /* Air Hockey tablet */
   .game-page__about[data-decoration="air-hockey"]::before {
-    right: -28px;
-    bottom: -42px;
-    width: 240px;
-    height: 240px;
+    width: 300px;
   }
 
   .game-page__about[data-decoration="air-hockey"]::after {
-    right: -45px;
-    bottom: -60px;
     width: 300px;
-    height: 300px;
   }
 
   /* Swimming Champions tablet */
@@ -9318,17 +9319,11 @@ h3 {
 
   /* Air Hockey mobile */
   .game-page__about[data-decoration="air-hockey"]::before {
-    right: -22px;
-    bottom: -38px;
-    width: 190px;
-    height: 190px;
+    width: 210px;
   }
 
   .game-page__about[data-decoration="air-hockey"]::after {
-    right: -38px;
-    bottom: -52px;
-    width: 240px;
-    height: 240px;
+    width: 210px;
   }
 
   /* Swimming Champions mobile */
@@ -11095,17 +11090,11 @@ h3 {
 
   /* Air Hockey small mobile */
   .game-page__about[data-decoration="air-hockey"]::before {
-    right: -15px;
-    bottom: -25px;
-    width: 150px;
-    height: 150px;
+    width: 170px;
   }
 
   .game-page__about[data-decoration="air-hockey"]::after {
-    right: -25px;
-    bottom: -35px;
-    width: 190px;
-    height: 190px;
+    width: 170px;
   }
 
   /* Swimming Champions small mobile */
