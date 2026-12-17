@@ -214,7 +214,7 @@ const GAME_DECORATIONS = {
   "Liquid Sort": "flask",
   "Element Merge": "elements",
   "Farm Life": "sprout",
-  "Car Wash Studio": "water-drop",
+  "Car Wash Studio": "car-wash-studio",
   "Parking Master": "parking",
   "Lumberjack Life": "lumberjack",
   "Bomb Squad": "bomb-squad",
